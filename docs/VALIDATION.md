@@ -83,7 +83,7 @@ A letter mistaken for an ornament is kept intact but cannot be extended. Some fa
 
 ## Batches
 
-* **Finding lines.** Checked on 36 pages of one calligrapher's own work: clean scans, photographs on a table, framed and turned pages, 258 lines written across
+* **Finding lines.** Checked on 36 pages of one calligrapher's own work: clean scans, photographs on a table, framed and turned pages, 257 lines written across
   the page. Every one was found once. Two limits remain: writing that runs sideways (one page) is not separated properly, and a single letter alone between two lines
   is not offered as a line. Those pages are not part of this repository.
 * **No stroke is lost.** On the same pages, every stroke larger than half a nuqta was followed from the page into the finished outlines of its line: none was missing, and none came
