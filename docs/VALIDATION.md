@@ -86,8 +86,11 @@ A letter mistaken for an ornament is kept intact but cannot be extended. Some fa
 * **Finding lines.** On 36 pages of one calligrapher's own work (clean scans, photographs on a table, framed and turned pages; about 260 lines) every line written
   across the page got exactly one box, checked by eye. Two short pieces of writing that run sideways on one page were not separated properly. Those pages are not part
   of this repository.
-* **All of it at once.** Those 36 pages were read as one batch: all 259 lines were read and none failed. It took about 12 minutes
-  in Chromium on 4 processors, with other work running at the same time.
+* **All of it at once.** Those 36 pages were read as one batch: all 259 lines were read and none failed. In Chromium on 4 processors
+  it took 12 minutes, and the whole browser used at most 2.8 GB of memory. Saving the batch took 1 second (18 MB), opening it again 2 seconds, and exporting 259 PDF
+  files into one ZIP 34 seconds.
+* **How far the lines can go.** With 25 % more width asked for, the Extended version reached all of it on 183 of the 259 lines. The other 76 do not have enough places for
+  it under the rules; the list shows how much each one reached.
 * **Nothing changes by saving.** A batch that is saved, opened again and exported gives the same SVG files to the last byte (`mac/test5.js`, `backend/tests/test_batch.py`).
 * **Something goes wrong.** Damaged and unknown files are named in the list and do not stop the others. If an engine crashes or runs out of memory it starts again and
   carries on with the next text.
