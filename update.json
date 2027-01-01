@@ -1,10 +1,11 @@
 {
-  "version": "1.2",
-  "file": "Kashida v1.2.dmg",
-  "size": 26634785,
-  "sha256": "ececb3bed06b5117e2752a87eb4621133949a95bd7b60f72637d6ff54b00539a",
+  "version": "1.2.1",
+  "file": "Kashida v1.2.1.dmg",
+  "size": 26635604,
+  "sha256": "35ef5407853ab0d3449b5a996fd10a3b38def34881588b684b58907f15829804",
   "system": "14.0",
   "notes": [
+    "Corrects two faults of version 1.2: in a batch the highest harakat could be cut off, and ⌘S could save without your last change.",
     "Batch processing: many files, a folder or a whole PDF at once, with every line as a file of its own.",
     "Export everything together, into a folder or one ZIP file.",
     "Save a whole batch as one file (⌘S) and carry on another day.",

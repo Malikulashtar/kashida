@@ -5,7 +5,7 @@ calligrapher would: curved Kashidas and wider word spaces.
 
 ## Get it
 
-**Mac:** **[Download Kashida v1.1.dmg](https://github.com/Malikulashtar/kashida/raw/main/Kashida%20v1.1.dmg)** (for Apple silicon and Intel Macs with macOS 14 or later). Open it
+**Mac:** **[Download Kashida v1.2.1.dmg](https://github.com/Malikulashtar/kashida/raw/main/Kashida%20v1.2.1.dmg)** (for Apple silicon and Intel Macs with macOS 14 or later). Open it
 and drag Kashida onto Applications.
 
 The first time, your Mac will say it cannot check the app, because it is not registered with Apple. Close that message, open
@@ -75,6 +75,7 @@ Publish a new version:
 1. Raise both version numbers in `mac/Info.plist` and the one in `web/package.json`, and say what is new in `mac/What is new.txt`.
 2. Push, wait for the build, and look at the pictures on `mac-build`.
 3. Copy the new disk image **and** `update.json` from `mac-build/dmg` to the top of `main`, in one commit, and change the link above.
+4. GitHub then tries the real thing: a Mac with version 1.2 finds the new one and installs it (`.github/published-test.sh`).
 
 Every installed Kashida reads `update.json` on `main` and offers that version within the hour. This needs the repository to be public. It installs the
 disk image only if its size and SHA-256 are the ones in `update.json`.

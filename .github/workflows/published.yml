@@ -1,0 +1,17 @@
+name: Update from GitHub
+# After a new version is on main: does an installed Kashida find it, and install it?
+on:
+  push:
+    branches: [main]
+    paths: [update.json]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  update:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: .github }
+      - run: .github/published-test.sh
