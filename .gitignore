@@ -9,5 +9,4 @@ backend/data/
 web/.parts/
 web/vendor/
 mac/build/
-*.dmg
 .site/

@@ -5,12 +5,13 @@ calligrapher would: curved Kashidas and wider word spaces.
 
 ## Get it
 
-**Mac (macOS 14 or later):** download the `.dmg` from [Releases](../../releases/latest), open it, and drag Kashida onto Applications.
+**Mac:** **[Download Kashida v1.1.dmg](https://github.com/Malikulashtar/kashida/raw/main/Kashida%20v1.1.dmg)** (for Apple silicon and Intel Macs with macOS 14 or later). Open it
+and drag Kashida onto Applications.
 
 The first time, your Mac will say it cannot check the app, because it is not registered with Apple. Close that message, open
 **System Settings → Privacy & Security**, scroll down to Security, and click **Open Anyway** next to Kashida. You do this once.
 
-**Windows, or without installing:** download `Kashida.html` from the same page and double-click it.
+**Windows, or without installing:** **[download Kashida.html](https://github.com/Malikulashtar/kashida/raw/main/Kashida.html)** and double-click it.
 
 Both work without internet, and your artwork stays on your computer.
 
@@ -51,8 +52,8 @@ Build `Kashida.html` after a change (Node 20+, Python 3.10+):
 cd web && npm install && ./vendor.sh && pip install --target .site svgelements defusedxml && python pack.py .site && npm run build
 ```
 
-Build the Mac app, on a Mac: `mac/build.sh`. On GitHub this happens by itself: every push to `main` builds the app and tries it out, and a tag such as
-`v1.2` also drafts a release with the files and pictures from the test. Look at the pictures, delete them from the draft and publish it.
+Build the Mac app, on a Mac: `mac/build.sh`. On GitHub this happens by itself: every change to the app builds it, tries it on macOS 14, 15 and 26, and
+puts the disk image and pictures of the tests on the branch `mac-build`. Look at the pictures, then copy the image to `main`.
 
 Tests: `cd backend && pip install -r requirements.txt pytest httpx && python -m pytest`, and `cd web && npm test && npm run typecheck`.
 
