@@ -1,0 +1,21 @@
+How to open Kashida
+===================
+
+1. Drag Kashida onto the Applications folder in this window.
+2. Open Kashida from your Applications folder.
+
+The first time, your Mac will say it cannot check the app. That is
+because Kashida is not registered with Apple. Only go on if you got
+this file directly from someone you know.
+
+3. Close that message.
+4. Open System Settings, choose Privacy & Security, and scroll down
+   to Security.
+5. Next to the line about Kashida, click Open Anyway, then confirm
+   with your password.
+
+You only need to do this once. The Open Anyway button goes away after
+about an hour. If it is not there, open Kashida again first.
+
+Needs macOS 14 or later. Your artwork stays on your Mac: Kashida does
+not send it anywhere.

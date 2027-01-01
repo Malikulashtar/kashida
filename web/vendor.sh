@@ -1,0 +1,18 @@
+#!/bin/bash
+# Fetches the engine's ready-made parts (Pyodide 0.29.3, about 400 MB to download) and checks them.
+set -euo pipefail
+cd "$(dirname "$0")"; mkdir -p vendor; T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
+curl -fL --retry 4 -o "$T/p.tar.bz2" https://github.com/pyodide/pyodide/releases/download/0.29.3/pyodide-0.29.3.tar.bz2
+cat > "$T/sums" <<'S'
+6eaab6a7bb658d71ebe702911a3deab715323642462eb41b65565ca6a7cc23f1  numpy-2.2.5-cp313-cp313-pyodide_2025_0_wasm32.whl
+a8b116def8c74b3ccf389b856b3ccb5cec5a2efc295ec17a15ea9cda1f88aa1e  opencv_python-4.11.0.86-cp313-cp313-pyodide_2025_0_wasm32.whl
+7e1168616481f685f277d7fad1d197f3a625540542a2cd292cdc8958ab083d6e  pillow-11.3.0-cp313-cp313-pyodide_2025_0_wasm32.whl
+3256ffc76388de0e37f4b34d42ab484268d1afc675179ff97b2a5bb14f84ccac  pyodide-lock.json
+1263f02b5b26099b96112378156f242dd98b39a8201ba7765e5fe3d455c5ce91  pyodide.asm.js
+e2f4ee75b325e35eb31bfb8c613d4dd5098f5502c156a97847686875b5025480  pyodide.asm.wasm
+718d40f1c015dd25ec724cc8fc4e2325d6a45a92ae225121ff6953f224a16f72  pyodide.js
+4298b6ee445cb724c3973437da47789752b9e6ff4e26619026b283ec801fc46b  python_stdlib.zip
+S
+tar -xjf "$T/p.tar.bz2" -C "$T"
+while read -r _ f; do cp "$T/pyodide/$f" vendor/; done < "$T/sums"
+cd vendor; if command -v sha256sum >/dev/null; then sha256sum -c "$T/sums"; else shasum -a 256 -c "$T/sums"; fi

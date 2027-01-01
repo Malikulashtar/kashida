@@ -1,0 +1,286 @@
+{
+  "name": "Naskh Kashida rules",
+  "sources": {
+    "B06": "Benatia, Elyaakoubi & Lazrek (2006), 'Arabic text justification', TUGboat 27(2):137-146, figure 25 and section 3",
+    "Afifi": "Fawzi Salim Afifi, 'Learning Arabic Calligraphy', part 3 (pp. 5, 10, 12, 14)",
+    "Raqim": "Khaled Hosny, raqim-kashida, data/arabic-naskh.pat (MIT licence) - machine-readable transcription of the two sources above",
+    "house": "Default chosen for this tool. Not taken from a published source; adjust to your own school."
+  },
+  "levels": {
+    "recommended": 1.0,
+    "neutral": 0.72,
+    "discouraged": 0.4,
+    "unlisted": 0.22,
+    "forbidden": 0.0
+  },
+  "matrix": {
+    "beh": {
+      "recommended": [
+        "tah"
+      ],
+      "neutral": [
+        "alef",
+        "meem",
+        "noon",
+        "heh"
+      ],
+      "discouraged": [
+        "hah",
+        "dal",
+        "reh",
+        "lam"
+      ]
+    },
+    "hah": {
+      "recommended": [
+        "tah"
+      ],
+      "discouraged": [
+        "alef",
+        "hah",
+        "dal",
+        "reh",
+        "ain",
+        "kaf",
+        "lam",
+        "meem",
+        "noon",
+        "heh",
+        "waw"
+      ]
+    },
+    "ain": {
+      "recommended": [
+        "tah"
+      ],
+      "discouraged": [
+        "alef",
+        "hah",
+        "dal",
+        "reh",
+        "ain",
+        "lam",
+        "meem",
+        "noon",
+        "heh"
+      ]
+    },
+    "seen": {
+      "neutral": [
+        "alef",
+        "beh",
+        "reh",
+        "seen",
+        "sad",
+        "tah",
+        "kaf",
+        "lam",
+        "noon"
+      ],
+      "discouraged": [
+        "hah",
+        "dal",
+        "ain",
+        "feh",
+        "meem",
+        "heh",
+        "waw"
+      ]
+    },
+    "sad": {
+      "neutral": [
+        "alef",
+        "beh",
+        "reh",
+        "seen",
+        "sad",
+        "tah",
+        "kaf",
+        "lam",
+        "noon"
+      ],
+      "discouraged": [
+        "hah",
+        "dal",
+        "ain",
+        "feh",
+        "meem",
+        "heh",
+        "waw"
+      ]
+    },
+    "tah": {
+      "neutral": [
+        "alef",
+        "beh",
+        "reh",
+        "seen",
+        "sad",
+        "tah",
+        "kaf",
+        "lam",
+        "noon"
+      ],
+      "discouraged": [
+        "hah",
+        "dal",
+        "ain",
+        "feh",
+        "meem",
+        "heh",
+        "waw"
+      ]
+    },
+    "feh": {
+      "recommended": [
+        "tah"
+      ],
+      "neutral": [
+        "alef"
+      ],
+      "discouraged": [
+        "hah",
+        "dal",
+        "reh",
+        "ain",
+        "lam",
+        "meem",
+        "waw"
+      ]
+    },
+    "kaf": {
+      "neutral": [
+        "dal",
+        "reh"
+      ],
+      "discouraged": [
+        "alef",
+        "hah",
+        "sad",
+        "kaf",
+        "lam",
+        "meem",
+        "noon",
+        "heh",
+        "waw"
+      ]
+    },
+    "lam": {
+      "discouraged": [
+        "hah",
+        "dal",
+        "ain",
+        "meem",
+        "noon",
+        "heh"
+      ]
+    },
+    "meem": {
+      "neutral": [
+        "tah",
+        "dal",
+        "reh"
+      ],
+      "discouraged": [
+        "alef",
+        "hah",
+        "ain",
+        "kaf",
+        "lam",
+        "meem",
+        "noon",
+        "heh",
+        "waw"
+      ]
+    },
+    "heh": {
+      "neutral": [
+        "beh"
+      ],
+      "discouraged": [
+        "alef",
+        "seen",
+        "reh",
+        "dal",
+        "lam",
+        "heh"
+      ]
+    }
+  },
+  "overrides": [
+    {
+      "id": "after_lam",
+      "right": [
+        "lam"
+      ],
+      "level": "forbidden",
+      "source": "Afifi",
+      "text": "No elongation after lam (Afifi). Muhammad Mu'nis allows it; change this rule if you follow him."
+    },
+    {
+      "id": "after_kaf",
+      "right": [
+        "kaf"
+      ],
+      "level": "forbidden",
+      "source": "Afifi",
+      "text": "No elongation after kaf."
+    },
+    {
+      "id": "before_sad_ain_waw",
+      "left": [
+        "sad",
+        "ain",
+        "waw"
+      ],
+      "level": "forbidden",
+      "source": "Afifi",
+      "text": "No elongation before sad, ain or waw."
+    },
+    {
+      "id": "before_hah",
+      "left": [
+        "hah"
+      ],
+      "level": "forbidden",
+      "source": "Raqim",
+      "text": "Hah is entered from above, so the join before it cannot be extended."
+    },
+    {
+      "id": "before_final_feh_yeh",
+      "left": [
+        "feh",
+        "yeh"
+      ],
+      "left_final": true,
+      "level": "forbidden",
+      "source": "Afifi",
+      "text": "No elongation before a final feh, qaf or yeh."
+    },
+    {
+      "id": "final_heh",
+      "left": [
+        "heh"
+      ],
+      "left_final": true,
+      "level": "recommended",
+      "source": "B06",
+      "text": "A word ending in heh is best extended just before the heh."
+    }
+  ],
+  "max_nuqta": {
+    "_source": "house",
+    "recommended": 9.0,
+    "neutral": 7.0,
+    "discouraged": 4.5,
+    "unlisted": 3.0,
+    "forbidden": 0.0
+  },
+  "existing_kashida_bonus": {
+    "_source": "house",
+    "min_length_nuqta": 3.5,
+    "level_at_least": "neutral",
+    "text": "The calligrapher already extended this join, so it can carry more."
+  },
+  "overrides_note": "First match wins. Prohibitions come first, as in the source pattern file."
+}

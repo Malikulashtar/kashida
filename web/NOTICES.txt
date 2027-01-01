@@ -1,0 +1,10 @@
+This file contains, unchanged except for leaving out test data: Pyodide (MPL-2.0, pyodide.org),
+CPython (PSF licence), NumPy (BSD-3), OpenCV (Apache-2.0), Pillow (MIT-CMU), svgelements (MIT),
+defusedxml (PSF licence), pdf.js (Apache-2.0), React (MIT), Noto Naskh Arabic (OFL-1.1).
+
+
+------------------------------------------------------------------------
+Sample line and start picture
+One line of Dala'il al-Khayrat, Bibliotheque nationale de France, Arabe 6859, through the OpenITI arabic_ms_data repository.
+Source: gallica.bnf.fr / BnF. The BnF allows free non-commercial reuse of its scans with this credit and charges for commercial
+reuse: replace the sample and the start picture before distributing this file commercially.

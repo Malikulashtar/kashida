@@ -1,0 +1,54 @@
+name: Mac app
+on:
+  push:
+    branches: [main]
+    paths: [Kashida.html, "mac/**", .github/workflows/mac.yml]
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the app and the disk image
+        run: sw_vers; mac/build.sh
+      - name: Use the app from the disk image, as a person would
+        timeout-minutes: 8
+        run: |
+          set -eo pipefail
+          hdiutil attach "$(ls mac/build/*.dmg)" -nobrowse -mountpoint "$RUNNER_TEMP/image"; ls -la "$RUNNER_TEMP/image"
+          cp -R "$RUNNER_TEMP/image/Kashida.app" /Applications/; A=/Applications/Kashida.app; lipo -archs $A/Contents/MacOS/Kashida; codesign --verify --strict --deep $A
+          one() { # folder, test, command...
+            mkdir -p "$1"; cp "mac/$2" "$1/test.js"; local d="$1"; shift 2
+            KASHIDA_TEST="$d" perl -e 'alarm 170; exec @ARGV' "$@" || { cat "$d/result.txt" || true; exit 1; }
+          }
+          one "$PWD/out/first" test.js $A/Contents/MacOS/Kashida
+          ls -la out/first
+          # a project, and the PDF, opened by double-click
+          mkdir -p out/second out/third; cp mac/test2.js out/second/test.js; cp mac/test2.js out/third/test.js
+          for p in "second kashida" "third pdf"; do set -- $p
+            open -n -W -a $A --env KASHIDA_TEST="$PWD/out/$1" out/first/*.$2 & n=$!; for i in $(seq 100); do [ -f out/$1/result.txt ] && break; sleep 1; done; cat out/$1/result.txt; grep -q '^ok' out/$1/result.txt; wait $n || true
+          done
+      - name: The Intel half, under Rosetta
+        continue-on-error: true
+        timeout-minutes: 6
+        run: |
+          softwareupdate --install-rosetta --agree-to-license >/dev/null 2>&1 || true
+          mkdir -p out/intel; cp mac/test.js out/intel/; KASHIDA_TEST="$PWD/out/intel" arch -x86_64 /Applications/Kashida.app/Contents/MacOS/Kashida
+      - name: A normal start, on the real screen
+        continue-on-error: true
+        run: open -a /Applications/Kashida.app; sleep 9; screencapture -x out/screen.png; pgrep -x Kashida; osascript -e 'quit app "Kashida"' || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: test-results, path: out }
+      - uses: actions/upload-artifact@v4
+        with: { name: dmg, path: mac/build/*.dmg }
+      - name: Publish
+        if: startsWith(github.ref, 'refs/tags/v')
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "Kashida ${GITHUB_REF_NAME#v}" --notes-file mac/release.md
+          gh release upload "$GITHUB_REF_NAME" mac/build/*.dmg Kashida.html --clobber
