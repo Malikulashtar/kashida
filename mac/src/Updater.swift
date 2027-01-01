@@ -65,6 +65,7 @@ final class Updater: NSObject {
     private func finished(_ found: AppUpdate?, asked: Bool) {
         isBusy = false
         guard let u = found else {
+            lastCheck = Date().addingTimeInterval(600 - hour)                   // no connection yet, perhaps: again in ten minutes
             if asked { tell("Kashida could not look for updates.", "Check your internet connection and try again.") }
             return
         }

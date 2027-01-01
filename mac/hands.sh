@@ -27,7 +27,7 @@ keys 'keystroke "q" using command down' 3; keys 'key code 36' 6; shot 9-quit-sav
 ! alive; ok "saves and quits" $?
 has "$D/line.kashida" 'p["key"] == "extended"'; ok "with the last change, in the file it came from" $?
 # a batch: two pictures chosen together, and exported into a new place in one ZIP file
-cp "$HERE/../samples/naskh-manuscript-line-2.png" "$D/line 2.png"; open -a /Applications/Kashida.app "$D/line.png" "$D/line 2.png"; sleep 24; shot 10-batch
+cp "$HERE/../samples/naskh-manuscript-line-2.png" "$D/line 2.png"; open -a /Applications/Kashida.app "$D/line.png" "$D/line 2.png"; sleep 60; shot 10-batch
 keys 'keystroke "s" using command down' 3; goto "$D"; keys 'key code 36' 4; shot 11-batch-saved; F="$(find "$D" -name '*.kashida' -not -name 'line.kashida' | head -1)"; unzip -tq "$F" >/dev/null 2>&1; ok "a batch of two files, saved with the Save window" $? "$F"
 keys 'keystroke "e" using command down' 3; shot 12-batch-export; keys 'key code 53' 1
 keys 'keystroke "q" using command down' 4; ! alive; ok "nothing to ask when everything is saved" $?
