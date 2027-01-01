@@ -46,9 +46,10 @@ def _place(cfg: dict) -> tuple:
     return int(cfg.get("page") or 0), tuple(a) if a else None, round(float(cfg.get("rotate") or 0), 3)
 
 
-def _others(cfg: dict) -> tuple:
+def _others(cfg: dict) -> tuple | None:
     """Strokes of the lines above and below, found by `lines`."""
-    return tuple(tuple(float(v) for v in b[:4]) for b in (cfg.get("others") or [])[:400])
+    if cfg.get("others") is None: return None                                   # a part chosen by hand: nobody knows yet
+    return tuple(tuple(float(v) for v in b[:4]) for b in cfg["others"][:400])
 
 
 def _is_other(segs, others, doc) -> bool:
@@ -205,7 +206,7 @@ class Projects:
                 if wide.shape[:2] != full.shape[:2]:
                     around = extract_ink(size(wide), pre)
                     at = int(round(ox * f)), int(round(oy * f))
-                    other, cut = clean.neighbours(around.darkness > around.threshold, *at, rgba.shape[1], rgba.shape[0], nib, _seen_from(others, area, rotate, src.rgba.shape, f, at))
+                    other, cut = clean.neighbours(around.darkness > around.threshold, *at, rgba.shape[1], rgba.shape[0], nib, None if others is None else _seen_from(others, area, rotate, src.rgba.shape, f, at))
                     if (np.where(other, 0, dark) > ink.threshold).sum() > 0.2 * (dark > ink.threshold).sum():      # else the box cuts everything: keep it
                         dark = np.where(other, 0, dark).astype(dark.dtype)
                         ink = replace(ink, darkness=dark)

@@ -30,10 +30,10 @@ def region(rgba: np.ndarray, area=None, rotate: float = 0.0, around: float = 0.0
     return give(cv2.warpAffine(rgba, m, (X1 - X0, Y1 - Y0), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE))
 
 
-def neighbours(written: np.ndarray, ox: int, oy: int, w: int, h: int, nib: float, others=()) -> tuple[np.ndarray, int]:
+def neighbours(written: np.ndarray, ox: int, oy: int, w: int, h: int, nib: float, others=None) -> tuple[np.ndarray, int]:
     """Lines on a page are often packed so closely that a box around one also catches the tips of the
     next. written: ink of the surroundings, with the box (w, h) at ox, oy. others: boxes of strokes that
-    are known to belong to other lines.
+    belong to other lines, where that is known. Then nothing is guessed: every other stroke that lies in the box stays.
     Returns the mask, inside the box, of strokes that mostly lie outside it, and the number of
     strokes that belong to the box but are cut off by it. Dots and vowel marks go with the letter
     they are nearest to."""
@@ -45,7 +45,7 @@ def neighbours(written: np.ndarray, ox: int, oy: int, w: int, h: int, nib: float
     mark = (inside > 0) & ~letter; mark[0] = False
     foreign = crosses & (share < 0.5)
     ours, theirs = letter & (share >= 0.5), letter & (share < 0.5)
-    if ours.any() and theirs.any():
+    if others is None and ours.any() and theirs.any():
         def far(which):
             d = cv2.distanceTransform((~which[lab]).astype(np.uint8), cv2.DIST_L2, 5)
             r = np.full(n, np.inf)
@@ -54,7 +54,7 @@ def neighbours(written: np.ndarray, ox: int, oy: int, w: int, h: int, nib: float
                 r[i] = d[y:y + bh, x:x + bw][lab[y:y + bh, x:x + bw] == i].min()
             return r
         foreign |= mark & (far(theirs) < 0.85 * far(ours))
-    if len(others):
+    if others is not None and len(others):
         b, i = np.asarray(others, float), np.flatnonzero(inside[1:]) + 1
         x, y, bw, bh = (st[i, k].astype(float)[:, None] for k in range(4))
         over = np.clip(np.minimum(x + bw, b[:, 2]) - np.maximum(x, b[:, 0]), 0, None) * np.clip(np.minimum(y + bh, b[:, 3]) - np.maximum(y, b[:, 1]), 0, None)

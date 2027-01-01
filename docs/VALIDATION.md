@@ -83,10 +83,13 @@ A letter mistaken for an ornament is kept intact but cannot be extended. Some fa
 
 ## Batches
 
-* **Finding lines.** On 36 pages of one calligrapher's own work (clean scans, photographs on a table, framed and turned pages; about 260 lines) every line written
-  across the page got exactly one box, checked by eye. Two short pieces of writing that run sideways on one page were not separated properly. Those pages are not part
-  of this repository.
-* **All of it at once.** Those 36 pages were read as one batch: all 259 lines were read and none failed. In Chromium on 4 processors
+* **Finding lines.** Checked on 36 pages of one calligrapher's own work: clean scans, photographs on a table, framed and turned pages, 258 lines written across
+  the page. Every one was found once. Two limits remain: writing that runs sideways (one page) is not separated properly, and a single letter alone between two lines
+  is not offered as a line. Those pages are not part of this repository.
+* **No stroke is lost.** On the same pages, every stroke larger than half a nuqta was followed from the page into the finished outlines of its line: none was missing, and none came
+  from a neighbouring line. Version 1.2 failed this. On 63 lines the edge of the box ran through a stroke, mostly the highest harakat, and thin words next to a neighbouring line could be dropped.
+  `backend/tests/test_batch.py` repeats the check with lines packed closely together.
+* **All of it at once.** Those 36 pages were read as one batch: all of them were read and none failed (measured with version 1.2). In Chromium on 4 processors
   it took 12 minutes, and the whole browser used at most 2.8 GB of memory. Saving the batch took 1 second (18 MB), opening it again 2 seconds, and exporting 259 PDF
   files into one ZIP 34 seconds.
 * **How far the lines can go.** With 25 % more width asked for, the Extended version reached all of it on 183 of the 259 lines. The other 76 do not have enough places for

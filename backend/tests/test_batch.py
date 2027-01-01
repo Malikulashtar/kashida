@@ -5,7 +5,7 @@ import cv2
 import numpy as np
 import pytest
 
-from app.core import packed, vector
+from app.core import clean, packed, vector
 from app.core.lines import find_lines
 from app.service import clean_state
 from conftest import SAMPLES
@@ -52,6 +52,61 @@ def test_every_line_of_a_page_is_found_once_and_whole(projects, turn, border):
         assert all(0 <= v <= 1 for v in a) and a[0] < a[2] and a[1] < a[3]
         assert abs(a[0] * W - x0) < .06 * W and abs(a[2] * W - x1) < .06 * W                     # from its first letter to its last
         assert y0 - .2 * (y1 - y0) < (a[1] + a[3]) / 2 * H < y1 + .2 * (y1 - y0)
+
+
+def packed_page(gap):
+    """Both sample lines in turn, `gap` line heights apart, and the ink of each line on its own."""
+    own = []
+    for name in ("naskh-manuscript-line.png", "naskh-manuscript-line-2.png"):
+        g = cv2.imread(str(SAMPLES / name), 0); g = cv2.resize(g, None, fx=1100 / g.shape[1], fy=1100 / g.shape[1], interpolation=cv2.INTER_AREA)
+        ink = (g < 118).astype(np.uint8); n, lab, st, _ = cv2.connectedComponentsWithStats(ink, connectivity=8)
+        ink = np.isin(lab, [i for i in range(1, n) if st[i, 4] > 25]); ys, xs = np.nonzero(ink); own.append(ink[ys.min():ys.max() + 1, xs.min():xs.max() + 1])
+    step = int(max(o.shape[0] for o in own) * (1 + gap)); page = np.zeros((4 * step + 400, 1400), bool); each = []
+    for i in range(4):
+        o = own[i % 2]; m = np.zeros_like(page); y, x = 100 + i * step, 220 if i % 2 else 120; m[y:y + o.shape[0], x:x + o.shape[1]] = o; each.append(m); page |= m
+    return page, each
+
+
+@pytest.mark.parametrize("gap", [0.5, 0.1, -0.08])
+def test_no_stroke_is_cut_or_given_to_another_line(gap):
+    page, each = packed_page(gap); got = find_lines(page.astype(np.float32), .5); H, W = page.shape
+    assert len(got) == 4
+    n, lab, st, _ = cv2.connectedComponentsWithStats(page.astype(np.uint8), connectivity=8)
+    for g, mine in zip(got, each):
+        x0, y0, x1, y1 = (v * s for v, s in zip(g["area"], (W, H, W, H)))
+        listed = lambda x, y, w, h: any(max(abs(o[0] * W - x), abs(o[1] * H - y), abs(o[2] * W - x - w), abs(o[3] * H - y - h)) < 8 for o in g["others"])
+        for i in range(1, n):
+            x, y, w, h, a = st[i]
+            if a < 60: continue
+            if mine[lab == i].mean() > .5:
+                assert x0 <= x and y0 <= y and x + w <= x1 and y + h <= y1, f"cut at {x}, {y}"
+                assert not listed(x, y, w, h), f"left out at {x}, {y}"
+            elif x < x1 and x + w > x0 and y < y1 and y + h > y0:
+                assert listed(x, y, w, h), f"a stroke of another line stays at {x}, {y}"
+
+
+def test_every_mark_of_a_line_reaches_its_outlines(projects):
+    page, each = packed_page(0.1); grey = cv2.GaussianBlur((235 - 200 * page.astype(np.float32)), (0, 0), 0.8).astype(np.uint8)
+    m = projects.create(png(cv2.merge([grey] * 3)), "packed.png"); b = projects.lines(m["id"])[1]; H, W = page.shape
+    projects.analyse(m["id"], dict(page=0, area=b["area"], others=b["others"], width_in=10, target_width_in=12)); w = projects.get(m["id"]); model = w.an.model
+    got = vector.rasterise(w.vec.stitched(clean_state(model, {}), model["width"]), model["width"], (255, 255, 255))[..., 0] < 128
+    x0, y0, x1, y1 = (int(round(v * s)) for v, s in zip(b["area"], (W, H, W, H))); f = (x1 - x0) / got.shape[1]
+    got = cv2.resize(got.astype(np.uint8) * 255, None, fx=f, fy=f, interpolation=cv2.INTER_AREA) > 110; mine = each[1][y0:y1, x0:x1]
+    big = np.pad(mine.astype(np.float32), 12); t = got[:big.shape[0], :big.shape[1]].astype(np.float32); dx, dy = cv2.minMaxLoc(cv2.matchTemplate(big, t, cv2.TM_CCORR))[3]
+    full = np.zeros(big.shape, np.uint8); full[dy:dy + t.shape[0], dx:dx + t.shape[1]] = t; full = full[12:-12, 12:-12]; near = lambda q: cv2.dilate(q.astype(np.uint8), np.ones((7, 7), np.uint8)) > 0
+    n, lab, st, _ = cv2.connectedComponentsWithStats(mine.astype(np.uint8), connectivity=8)
+    assert n > 20 and all(near(full)[lab == i].mean() > .8 for i in range(1, n) if st[i, 4] > 60)           # nothing is missing
+    assert (full.astype(bool) & ~near(mine)).sum() < 0.01 * mine.sum()                                      # and nothing came along
+
+
+def test_a_mark_is_not_guessed_away_when_the_lines_are_known():
+    page = np.zeros((300, 600), bool); page[150:190, 60:540] = True                # our letter
+    page[20:112, 200:400] = True                                                   # a letter of the line above, mostly outside the box
+    page[118:130, 280:310] = True                                                  # our mark, nearer to that letter
+    look = lambda others: clean.neighbours(page, 40, 90, 520, 130, 12, others)[0]
+    assert look(None)[30:38, 245:265].all()                                        # a box drawn by hand: taken for the other line's
+    known = look(np.array([[200, 20, 400, 112]], float))
+    assert not known[28:40, 240:270].any() and known[2:20, 170:350].all()
 
 
 def test_an_empty_page_has_no_lines():

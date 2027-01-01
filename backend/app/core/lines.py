@@ -27,6 +27,37 @@ def _without_borders(mask: np.ndarray) -> np.ndarray:
     return keep[lab].astype(np.uint8)
 
 
+def _gap(q, c) -> float:
+    """From a stroke to the nearest of a line's strokes, box to box."""
+    dx = np.maximum(np.maximum(q[:, 0] - c.x2, c.x - q[:, 2]), 0); dy = np.maximum(np.maximum(q[:, 1] - c.y2, c.y - q[:, 3]), 0)
+    return float(np.hypot(dx, dy).min())
+
+
+def _whole(boxes, owned, strokes, nib):
+    """No stroke may be cut. Whatever stands close to a line's own strokes belongs to it, such as the highest harakat, and so does
+    what the edge of its box would run through. `owned` is filled up, and the boxes grow around it."""
+    mine = {id(c) for o in owned for c in o}
+    loose = [c for c in strokes if id(c) not in mine]
+    own = [np.array([(c.x, c.y, c.x2, c.y2) for c in o], float) for o in owned]
+    frame = lambda q: [q[:, 0].min() - 0.9 * nib, q[:, 1].min() - 0.9 * nib, q[:, 2].max() + 0.9 * nib, q[:, 3].max() + 0.9 * nib]
+    boxes = [frame(q) for q in own]
+    for reach in (3.0, 3.0, 3.0, 0.0, 0.0):                                     # 0: only what an edge runs through
+        left = []
+        for c in loose:
+            best = None
+            for i, (q, b) in enumerate(zip(own, boxes)):
+                d = _gap(q, c) / nib
+                over = c.x < b[2] and c.x2 > b[0] and c.y < b[3] and c.y2 > b[1]
+                whole = c.x >= b[0] and c.x2 <= b[2] and c.y >= b[1] and c.y2 <= b[3]
+                beside = c.cx < b[0] - nib or c.cx > b[2] + nib                  # a bracket or a page number next to the line
+                if (d < (reach if min(c.w, c.h) > 0.6 * nib else min(reach, 1)) and not beside or over and not whole) and (best is None or d < best[0]): best = d, i
+            if best: i = best[1]; owned[i].append(c); own[i] = np.vstack([own[i], (c.x, c.y, c.x2, c.y2)]); boxes[i] = frame(own[i])
+            else: left.append(c)
+        if len(left) == len(loose) and not reach: break
+        loose = left
+    return boxes
+
+
 def find_lines(darkness: np.ndarray, threshold: float) -> list[dict]:
     """From top to bottom: `area` [x0, y0, x1, y1], and `others`, the boxes of strokes in it that belong to the lines
     above and below. All as fractions of the page."""
@@ -41,12 +72,16 @@ def find_lines(darkness: np.ndarray, threshold: float) -> list[dict]:
     nib = stroke_width(mask) or nib0 * f
     h, w = mask.shape
     lab, comps = _components(mask)
-    letters, marks = [], []
+    letters, marks, long = [], [], []
     for c in comps.values():
         a, edge = c.area / nib ** 2, c.x <= 1 or c.y <= 1 or c.x2 >= w - 1 or c.y2 >= h - 1
         if a < 0.25 or c.h > 26 * nib or (edge and c.h > 9 * nib and c.w < 4 * nib) or (c.w > 12 * nib and c.h < 1.5 * nib):
             continue                                                            # specks, frames, rules
         (_, (rw, rh), _) = cv2.minAreaRect(cv2.findNonZero((lab[c.y:c.y2, c.x:c.x2] == c.id).astype(np.uint8)))
+        if max(rw, rh) > 5 * nib and min(rw, rh) + 1 < 0.6 * nib:
+            continue                                                            # a hairline: ruled, or the edge of the paper
+        if 12 * nib < max(rw, rh) < 26 * nib and min(rw, rh) < 1.5 * nib and 0.15 * c.w < c.h and c.x > 1 and c.x2 < w - 1:
+            long.append(c); continue                                            # perhaps the long arm of a kaf
         if max(rw, rh) > 12 * nib and min(rw, rh) < 1.5 * nib or max(rw, rh) > 40 * nib and min(rw, rh) < 3.5 * nib or c.x <= 1 and c.x2 >= w - 1:
             continue                                                            # a slanting rule, the edge of the paper
         bar = (max(rw, rh) + 1) / (min(rw, rh) + 1) > 2.6 and c.h < 2 * c.w and a < 9 and c.area > 0.55 * rw * rh
@@ -92,13 +127,18 @@ def find_lines(darkness: np.ndarray, threshold: float) -> list[dict]:
             else: break
         ok = len(g) > 1 and sum(c.area for c in g) > 14 * nib ** 2 and max(c.x2 for c in g) - g[0].x > 8 * nib      # else a page number, a stray stroke
         span.append((g[0].x - 1.5 * nib, max(c.x2 for c in g) + 1.5 * nib) if ok else None)
+    near_to = [np.array([(c.x, c.y, c.x2, c.y2) for c in g], float) if t else None for g, t in zip(found, span)]
     for c in marks:
         near = None
         for i, r in enumerate(rows):
-            d = (r - at(c)) / nib                                               # how far above the baseline
-            if span[i] and span[i][0] <= c.cx <= span[i][1] and -7 < d < 9:
-                e = d - 2 if d > 2 else 1.3 * (2 - d)
-                if near is None or e < near[0]: near = e, i
+            if not span[i]: continue
+            q, d = near_to[i], (r - at(c)) / nib                                # how far above the baseline
+            aside = max(q[:, 0].min() - c.cx, c.cx - q[:, 2].max(), 0) / nib
+            if not -7 < d < 14 or aside > 1.5 and not (aside < 6 and -3 < d < 5 and c.area > 0.5 * nib ** 2): continue     # a comma may stand apart
+            gap = _gap(q, c) / nib
+            if d > 9 and gap > 3: continue
+            e = (d - 2 if d > 2 else 1.3 * (2 - d)) + 1.5 * min(gap, 4)
+            if near is None or e < near[0]: near = e, i
         if near: marked[near[1]].append(c)
     boxes, owned = [], []
     for g, q, s in zip(found, marked, span):
@@ -113,6 +153,7 @@ def find_lines(darkness: np.ndarray, threshold: float) -> list[dict]:
             boxes[i - 1:i + 1] = [[min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3])]]; owned[i - 1:i + 1] = [owned[i - 1] + owned[i]]
         else:
             i += 1
+    boxes = _whole(boxes, owned, letters + marks + long, nib)
     part = lambda b: [round(float(np.clip(v / d, 0, 1)), 6) for v, d in zip(b, (w, h, w, h))]
     out = []
     for b, own in zip(boxes, owned):
