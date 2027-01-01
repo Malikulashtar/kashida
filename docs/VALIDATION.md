@@ -81,6 +81,12 @@ Ninety-six opened joins on four reference pages were also looked at one by one. 
 Measured with the first version: on all 116 lines, 29 shapes were treated as ornaments: 27 are real rosettes or gold dots, and 2 are letters on a stained manuscript.
 A letter mistaken for an ornament is kept intact but cannot be extended. Some faint medallions are missed.
 
+## The Mac app
+
+Run on macOS 15 and 26 after every change, with the sample line: it opens pictures, projects, and PDF files by double-click, turns the pages of a scanned PDF and
+reads the line inside a dragged box, opens Kashidas, and saves all five formats at the exact size. A second test works it with real mouse and keyboard:
+the Open and Save windows, a click that adds a Kashida, exporting, and the question about unsaved work when quitting. See `mac/test*.js` and `mac/hands.sh`.
+
 ## Not tested
 
 * A calligrapher's judgement of the results. This is the most important missing test.

@@ -18,7 +18,7 @@ keys 'keystroke "s" using command down' 3; shot 4-save; goto "$D"; keys 'key cod
 [ -s "$D/line.kashida" ]; ok "opened with the Open window, saved with the Save window" $?
 has "$D/line.kashida" 'any(v > 0 for v in p["mine"]["sites"].values())'; ok "a Kashida added with the mouse" $?
 keys 'keystroke "z" using command down' 2; keys 'keystroke "e" using command down' 3; shot 6-export
-osascript -e 'tell application "System Events" to tell process "Kashida" to click (first UI element of (entire contents of window 1) whose role is "AXButton" and name is "Save SVG")' >/dev/null 2>"$OUT/ax.txt"; sleep 5; shot 7-export-save
+"$CLICK" 718 483; sleep 5; shot 7-export-save
 keys 'key code 36' 4; F="$(find "$HOME" -maxdepth 3 -name 'line *in.svg' -not -path '*/Library/*' 2>/dev/null | head -1)"; grep -q '<svg' "$F" 2>/dev/null; ok "exported an SVG with the Save window" $? "$F"
 keys 'key code 53' 2; "$CLICK" 674 604; sleep 2
 keys 'keystroke "q" using command down' 3; shot 8-quit; alive; ok "asks before quitting with unsaved work" $?
