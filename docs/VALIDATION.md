@@ -81,11 +81,27 @@ Ninety-six opened joins on four reference pages were also looked at one by one. 
 Measured with the first version: on all 116 lines, 29 shapes were treated as ornaments: 27 are real rosettes or gold dots, and 2 are letters on a stained manuscript.
 A letter mistaken for an ornament is kept intact but cannot be extended. Some faint medallions are missed.
 
+## Batches
+
+* **Finding lines.** On 36 pages of one calligrapher's own work (clean scans, photographs on a table, framed and turned pages; about 260 lines) every line written
+  across the page got exactly one box, checked by eye. Two short pieces of writing that run sideways on one page were not separated properly. Those pages are not part
+  of this repository.
+* **All of it at once.** Those 36 pages were read as one batch: all 259 lines were read and none failed. It took about 12 minutes
+  in Chromium on 4 processors, with other work running at the same time.
+* **Nothing changes by saving.** A batch that is saved, opened again and exported gives the same SVG files to the last byte (`mac/test5.js`, `backend/tests/test_batch.py`).
+* **Something goes wrong.** Damaged and unknown files are named in the list and do not stop the others. If an engine crashes or runs out of memory it starts again and
+  carries on with the next text.
+
 ## The Mac app
 
 Run on macOS 15 and 26 after every change, with the sample line: it opens pictures, projects, and PDF files by double-click, turns the pages of a scanned PDF and
 reads the line inside a dragged box, opens Kashidas, and saves all five formats at the exact size. A second test works it with real mouse and keyboard:
-the Open and Save windows, a click that adds a Kashida, exporting, and the question about unsaved work when quitting. See `mac/test*.js` and `mac/hands.sh`.
+the Open and Save windows, a click that adds a Kashida, exporting, and the question about unsaved work when quitting. A folder and a PDF are opened together as a batch,
+exported into a folder and into a ZIP file, saved, opened again and exported once more. See `mac/test*.js` and `mac/hands.sh`.
+
+**Updating** has a test of its own, which has not run on a Mac yet. It goes from start to finish with an older version in Applications and the new one on a small web server on the same Mac (`mac/update-test.sh`): it asks,
+downloads, installs, starts again as the new version, and leaves nothing behind. A disk image that is not the announced one is refused. Only the address differs from the
+real thing.
 
 ## Not tested
 

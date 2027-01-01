@@ -23,6 +23,7 @@ sides of a flat middle, which no pen writes.
 | Step | File | What happens |
 |---|---|---|
 | 1. Page | `core/clean.py` | Page, part and straightening. The sheet is separated from the table around it, and lines next to the chosen one are left out. The upload itself is never changed. |
+| 1b. Lines (only in a batch) | `core/lines.py` | The written lines of a page are found from the rows where ink is densest, however the page is turned. Each line gets a box, and a list of strokes in that box that belong to its neighbours. |
 | 2. Ink | `core/preprocess.py` | Paper colour is modelled and removed, leaving how dark the ink is at every point. |
 | 3. Outline | `core/trace.py` | The ink becomes smooth Bézier outlines (see below). SVG and vector PDF files skip this step. |
 | 4. Structure | `core/structure.py` | Nib width (the *nuqta*), written lines, baseline, letter bodies, dots and harakat. All later limits are in nuqtas, so scan resolution does not matter. |
@@ -41,6 +42,13 @@ The edge of the ink is located to a fraction of a pixel. Points where the pen le
 edge is fitted with as few smooth curves as will follow it. How rough the edge is gets measured, so a clean scan is followed closely while the
 stair-steps of a small or grainy picture are smoothed. Streaks left by a dry pen are filled, parts written with one ink get one colour, and gold or
 coloured ornaments are kept as layers of their own.
+
+### Many texts at once
+
+One engine serves the artwork on the screen, and one to three more read the batch. An engine only remembers the last few files; whatever it has forgotten the
+page gives it again, which also covers an engine that ran out of memory. What is worth keeping of a finished text, its outlines and its analysis, stays with the
+page in packed form (`core/packed.py`, 10 to 25 KB for a line) without rounding. That is also what a saved batch holds, next to the original files, so opening it again reads
+nothing anew and exports the same files to the last byte.
 
 ### What is rejected before any scoring
 
@@ -105,6 +113,7 @@ The depth of the uploaded work's own joins is measured too, and new curves follo
 | Long letter forms (wide ك, extended س or ب bowls) are a different technique from a Kashida. | Never suggested. A user can open such a stroke by clicking it. |
 | Gold rosettes and verse markers are not writing. | They are found by shape and colour, kept whole, and moved without being opened. |
 | The long lower stroke of ك is often missed. | Click it to add a Kashida. |
+| In a batch, writing that runs sideways on a page is not separated properly. | Remove it from the list, or open that page as a single artwork and drag a box around the text. |
 | Horizontal lines only; interlaced Thuluth-style compositions are outside its scope. | Reported when no writing line is found. |
 | An outline cannot hold more detail than the scan. | A 600 dpi scan is recommended; low resolution triggers a warning. |
 | Paper texture and shading inside the ink are not carried into the result. | This is the price of clean vector artwork. The scan is kept, and the paper colour can be used as background. |
