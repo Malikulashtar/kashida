@@ -28,8 +28,9 @@ jobs:
           ls -la out/first
           # a project, and the PDF, opened by double-click
           mkdir -p out/second out/third; cp mac/test2.js out/second/test.js; cp mac/test2.js out/third/test.js
-          for p in "second kashida" "third pdf"; do set -- $p
-            open -n -W -a $A --env KASHIDA_TEST="$PWD/out/$1" out/first/*.$2 & n=$!; for i in $(seq 100); do [ -f out/$1/result.txt ] && break; sleep 1; done; cat out/$1/result.txt; echo; grep -q '^ok' out/$1/result.txt; wait $n || true
+          mkdir -p out/scan; cp mac/test3.js out/scan/test.js; cp mac/test-pages.pdf out/scan/scan.pdf
+          for p in "second first/*.kashida" "third first/*.pdf" "scan scan/scan.pdf"; do set -- $p
+            open -n -W -a $A --env KASHIDA_TEST="$PWD/out/$1" out/$2 & n=$!; for i in $(seq 100); do [ -f out/$1/result.txt ] && break; sleep 1; done; cat out/$1/result.txt; echo; grep -q '^ok' out/$1/result.txt; if grep -q FAIL out/$1/result.txt; then exit 1; fi; wait $n || true
           done
       - name: The Intel half, under Rosetta
         continue-on-error: true
@@ -37,9 +38,10 @@ jobs:
         run: |
           softwareupdate --install-rosetta --agree-to-license >/dev/null 2>&1 || true
           mkdir -p out/intel; cp mac/test.js out/intel/; KASHIDA_TEST="$PWD/out/intel" arch -x86_64 /Applications/Kashida.app/Contents/MacOS/Kashida
-      - name: A normal start, on the real screen
+      - name: With mouse and keyboard, on the real screen
         continue-on-error: true
-        run: open -a /Applications/Kashida.app; sleep 9; screencapture -x out/screen.png; pgrep -x Kashida; osascript -e 'quit app "Kashida"' || true
+        timeout-minutes: 5
+        run: mac/hands.sh "$PWD/out/hands"
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: test-macos-15, path: out }
@@ -54,7 +56,7 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
-        with: { sparse-checkout: mac }
+        with: { sparse-checkout: "mac\nsamples" }
       - uses: actions/download-artifact@v4
         with: { name: dmg, path: dmg }
       - name: Use the app
@@ -62,9 +64,11 @@ jobs:
           set -eo pipefail; sw_vers
           hdiutil attach "$(ls dmg/*.dmg)" -nobrowse -mountpoint "$RUNNER_TEMP/image"; cp -R "$RUNNER_TEMP/image/Kashida.app" /Applications/
           mkdir -p out; cp mac/test.js out/; KASHIDA_TEST="$PWD/out" perl -e 'alarm 200; exec @ARGV' /Applications/Kashida.app/Contents/MacOS/Kashida
-      - name: A normal start, on the real screen
+      - name: With mouse and keyboard, on the real screen
         if: always()
-        run: open -a /Applications/Kashida.app; sleep 9; screencapture -x out/screen.png || true; pgrep -x Kashida
+        continue-on-error: true
+        timeout-minutes: 5
+        run: mac/hands.sh "$PWD/out/hands"
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "test-${{ matrix.os }}", path: out }
