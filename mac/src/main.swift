@@ -176,7 +176,9 @@ final class SelfTest {
     }
 }
 
-let delegate = App()
-NSApplication.shared.delegate = delegate
-NSApplication.shared.setActivationPolicy(.regular)
-NSApplication.shared.run()
+MainActor.assumeIsolated {
+    let app = NSApplication.shared, delegate = App()
+    app.delegate = delegate                                                     // kept only weakly by the system
+    app.setActivationPolicy(.regular)
+    withExtendedLifetime(delegate) { app.run() }
+}
