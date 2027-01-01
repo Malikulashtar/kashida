@@ -17,5 +17,8 @@ this file directly from someone you know.
 You only need to do this once. The Open Anyway button goes away after
 about an hour. If it is not there, open Kashida again first.
 
+From then on Kashida keeps itself up to date: when there is a new
+version it asks you, and installs it by itself.
+
 Needs macOS 14 or later. Your artwork stays on your Mac: Kashida does
 not send it anywhere.

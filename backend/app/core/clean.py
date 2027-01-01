@@ -30,9 +30,10 @@ def region(rgba: np.ndarray, area=None, rotate: float = 0.0, around: float = 0.0
     return give(cv2.warpAffine(rgba, m, (X1 - X0, Y1 - Y0), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE))
 
 
-def neighbours(written: np.ndarray, ox: int, oy: int, w: int, h: int, nib: float) -> tuple[np.ndarray, int]:
+def neighbours(written: np.ndarray, ox: int, oy: int, w: int, h: int, nib: float, others=()) -> tuple[np.ndarray, int]:
     """Lines on a page are often packed so closely that a box around one also catches the tips of the
-    next. written: ink of the surroundings, with the box (w, h) at ox, oy.
+    next. written: ink of the surroundings, with the box (w, h) at ox, oy. others: boxes of strokes that
+    are known to belong to other lines.
     Returns the mask, inside the box, of strokes that mostly lie outside it, and the number of
     strokes that belong to the box but are cut off by it. Dots and vowel marks go with the letter
     they are nearest to."""
@@ -53,6 +54,12 @@ def neighbours(written: np.ndarray, ox: int, oy: int, w: int, h: int, nib: float
                 r[i] = d[y:y + bh, x:x + bw][lab[y:y + bh, x:x + bw] == i].min()
             return r
         foreign |= mark & (far(theirs) < 0.85 * far(ours))
+    if len(others):
+        b, i = np.asarray(others, float), np.flatnonzero(inside[1:]) + 1
+        x, y, bw, bh = (st[i, k].astype(float)[:, None] for k in range(4))
+        over = np.clip(np.minimum(x + bw, b[:, 2]) - np.maximum(x, b[:, 0]), 0, None) * np.clip(np.minimum(y + bh, b[:, 3]) - np.maximum(y, b[:, 1]), 0, None)
+        same = over / (bw * bh + (b[:, 2] - b[:, 0]) * (b[:, 3] - b[:, 1]) - over)
+        foreign[i[same.max(1) > 0.4]] = True                     # the same stroke, not merely one close by
     cut = crosses & ~foreign & (share >= 0.5) & (st[:, 4] - inside > 0.35 * nib * nib)
     m = foreign[lab[oy:oy + h, ox:ox + w]].astype(np.uint8)
     if m.any():

@@ -4,6 +4,7 @@ import * as worker from "pdfjs-dist/legacy/build/pdf.worker.min.mjs";
 (globalThis as any).pdfjsWorker = worker;                          // runs inside this file; nothing to download
 
 export type PdfPage = { w: number; h: number; width_in: number };
+export type Pdf = Awaited<ReturnType<typeof openPdf>>;
 type M = number[];
 const mul = (a: M, b: M): M => [a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3], a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5]];
 const MOST = 60e6, O = pdfjs.OPS as Record<string, number>;

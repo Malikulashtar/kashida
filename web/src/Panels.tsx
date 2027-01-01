@@ -1,12 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Show } from "@/components/Viewer";
 import type { Meta, Model, Preprocess, Settings, Tracing } from "@/lib/types";
 
 export function Num({ value, onCommit, unit, min = 0.01, max = 2000, label, id }: { value: number; onCommit: (v: number) => void; unit: string; min?: number; max?: number; label: string; id: string }) {
-  const [t, setT] = useState(""), shown = String(+value.toFixed(3));
+  const [t, setT] = useState(""), drop = useRef(false), shown = String(+value.toFixed(3));
   useEffect(() => setT(shown), [shown]);
   const go = () => { const v = parseFloat(t.replace(",", ".")); if (Number.isFinite(v) && v >= min && v <= max) { if (Math.abs(v - value) > 1e-6) onCommit(v); } else setT(shown); };
-  return <label className="field"><span>{label}</span><div className="unit"><input id={id} className="in num" inputMode="decimal" value={t} onChange={(e) => setT(e.target.value)} onBlur={go} onKeyDown={(e) => e.key === "Enter" && go()} /><i>{unit}</i></div></label>;
+  return <label className="field"><span>{label}</span><div className="unit"><input id={id} className="in num" inputMode="decimal" value={t} onChange={(e) => setT(e.target.value)} onBlur={() => (drop.current ? ((drop.current = false), setT(shown)) : go())} onKeyDown={(e) => { if (e.key === "Escape") drop.current = true; if (e.key === "Enter" || e.key === "Escape") { e.stopPropagation(); e.currentTarget.blur(); } }} /><i>{unit}</i></div></label>;
 }
 /** A slider that reports only when it is let go, because every change reads the page again. */
 function Late({ id, label, say, value, onDone, ...p }: { id: string; label: string; say: (v: number) => string; value: number; min: number; max: number; step: number; onDone: (v: number) => void }) {
@@ -14,15 +14,15 @@ function Late({ id, label, say, value, onDone, ...p }: { id: string; label: stri
   useEffect(() => { if (v === value) return; const t = setTimeout(() => onDone(v), 450); return () => clearTimeout(t); }, [v]); // eslint-disable-line react-hooks/exhaustive-deps
   return <label className="field"><span className="row"><span>{label}</span><span className="num">{say(v)}</span></span><input id={id} type="range" {...p} value={v} onChange={(e) => setV(+e.target.value)} /></label>;
 }
-const Switch = ({ id, on, set, children }: { id: string; on: boolean; set: (b: boolean) => void; children: React.ReactNode }) => <label className="switch"><span>{children}</span><input id={id} type="checkbox" role="switch" checked={on} onChange={(e) => set(e.target.checked)} /></label>;
+export const Switch = ({ id, on, set, children }: { id: string; on: boolean; set: (b: boolean) => void; children: React.ReactNode }) => <label className="switch"><span>{children}</span><input id={id} type="checkbox" role="switch" checked={on} onChange={(e) => set(e.target.checked)} /></label>;
 
-export function TextPanel({ meta, draft, src, model, busy, targetH, setTargetH, keep, setKeep, onTarget, onStudy, onStraighten, onCrop, show, setShow }: {
+export function TextPanel({ meta, draft, src, model, busy, targetH, setTargetH, keep, setKeep, onTarget, onSize, onStudy, onStraighten, onCrop, show, setShow }: {
   meta: Meta; draft: Settings; src: string; model: Model | null; busy: boolean; targetH: number; setTargetH: (h: number) => void; keep: boolean; setKeep: (b: boolean) => void;
-  onTarget: (w: number) => void; onStudy: (s: Settings) => void; onStraighten: (d: number) => void; onCrop: () => void; show: Show; setShow: (f: (s: Show) => Show) => void;
+  onTarget: (w: number) => void; onSize: (written: number, needed: number) => void; onStudy: (s: Settings) => void; onStraighten: (d: number) => void; onCrop: () => void; show: Show; setShow: (f: (s: Show) => Show) => void;
 }) {
   const ratio = model ? model.height / model.width : 0.2, h = draft.width_in * ratio, p = draft.preprocess, t = draft.trace, scan = model?.traced;
   const [text, setText] = useState(draft.text); useEffect(() => setText(draft.text), [draft.text]);
-  const size = (w: number) => onStudy({ ...draft, width_in: w, target_width_in: Math.max(w, Math.round(draft.target_width_in * (w / draft.width_in) * 100) / 100) }), flip = (k: keyof Show) => () => setShow((s) => ({ ...s, [k]: !s[k] }));
+  const size = (w: number) => onSize(w, Math.max(w, Math.round(draft.target_width_in * (w / draft.width_in) * 100) / 100)), flip = (k: keyof Show) => () => setShow((s) => ({ ...s, [k]: !s[k] }));
   const pre = (k: Partial<Preprocess>) => onStudy({ ...draft, preprocess: { ...p, ...k } }), tr = (k: Partial<Tracing>) => onStudy({ ...draft, trace: { ...t, ...k } });
   return (
     <aside className="side l" aria-label="Text and size">

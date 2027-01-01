@@ -36,4 +36,4 @@ export type Meta = { id: string; name: string; format: string; kind: string; wid
 export type Preprocess = { background_removal: boolean; contrast: number; threshold: number | null; denoise: number; isolate_strokes: boolean };
 export type Tracing = { smooth: number; close_gaps: boolean; pure_black: boolean; extrema: boolean };
 export type Area = [number, number, number, number];
-export type Settings = { page: number; area: Area | null; rotate: number; trace: Tracing; width_in: number; target_width_in: number; preprocess: Preprocess; lines: number; text: string; manual: { x: number; y: number }[]; gap_kinds: Record<string, "word" | "inner"> };
+export type Settings = { page: number; area: Area | null; rotate: number; trace: Tracing; width_in: number; target_width_in: number; preprocess: Preprocess; lines: number; text: string; manual: { x: number; y: number }[]; gap_kinds: Record<string, "word" | "inner">; others?: Area[] };

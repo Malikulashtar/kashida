@@ -8,8 +8,8 @@
 	<key>CFBundleIdentifier</key><string>com.kashida.app</string>
 	<key>CFBundleIconFile</key><string>Kashida</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
-	<key>CFBundleShortVersionString</key><string>1.1</string>
-	<key>CFBundleVersion</key><string>2</string>
+	<key>CFBundleShortVersionString</key><string>1.2</string>
+	<key>CFBundleVersion</key><string>3</string>
 	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
 	<key>CFBundleDevelopmentRegion</key><string>en</string>
 	<key>LSMinimumSystemVersion</key><string>14.0</string>
@@ -21,7 +21,7 @@
 	<array><dict>
 		<key>UTTypeIdentifier</key><string>com.kashida.project</string>
 		<key>UTTypeDescription</key><string>Kashida Project</string>
-		<key>UTTypeConformsTo</key><array><string>public.json</string></array>
+		<key>UTTypeConformsTo</key><array><string>public.data</string></array>
 		<key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>kashida</string></array></dict>
 	</dict></array>
 	<key>CFBundleDocumentTypes</key>
@@ -37,6 +37,12 @@
 			<key>CFBundleTypeRole</key><string>Viewer</string>
 			<key>LSHandlerRank</key><string>Alternate</string>
 			<key>LSItemContentTypes</key><array><string>public.png</string><string>public.jpeg</string><string>public.tiff</string><string>com.adobe.pdf</string><string>public.svg-image</string><string>public.heic</string></array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key><string>Folder</string>
+			<key>CFBundleTypeRole</key><string>Viewer</string>
+			<key>LSHandlerRank</key><string>None</string>
+			<key>LSItemContentTypes</key><array><string>public.folder</string></array>
 		</dict>
 	</array>
 </dict>

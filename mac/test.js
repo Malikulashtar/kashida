@@ -20,8 +20,8 @@ try {
     if (tries > 14) break;
   }
   T("a stroke of my own choice", own, `after ${tries} clicks`); T("needed width kept", /100% of the width/.test(plans()), plans());
-  window.kashida.run("export"); await until("dialog", () => $("dialog[open]")); press("Check my letters"); await until("check", () => $("dialog .note")); T("letters", /100%/.test($("dialog .note").innerText), $("dialog .note").innerText);
-  for (const f of ["SVG", "PDF", "PNG", "TIFF", "JPEG"]) { $$("dialog .seg button").find((b) => b.innerText.trim().toUpperCase().startsWith(f.slice(0, 3)) || (f === "JPEG" && /^jp/i.test(b.innerText.trim()))).click(); await wait(120); const s = $$("dialog .acts button").at(-1); s.click(); await wait(100); await until("save " + f, () => !s.disabled && /^Saved|^Not|\./.test($("dialog .note")?.innerText ?? "")); T("save " + f, $("dialog .note").innerText === "Saved.", $("dialog .note").innerText); }
+  window.kashida.run("export"); await until("dialog", () => $("dialog[open]")); press("Check my letters"); await until("check", () => $("dialog[open] .note")); T("letters", /100%/.test($("dialog[open] .note").innerText), $("dialog[open] .note").innerText);
+  for (const f of ["SVG", "PDF", "PNG", "TIFF", "JPEG"]) { $$("dialog[open] .seg button").find((b) => b.innerText.trim().toUpperCase().startsWith(f.slice(0, 3)) || (f === "JPEG" && /^jp/i.test(b.innerText.trim()))).click(); await wait(120); const s = $$("dialog[open] .acts button").at(-1); s.click(); await until("save started", () => s.disabled || $("dialog[open] .note")?.innerText === "Saved.", 5); await until("save " + f, () => !s.disabled && $("dialog[open] .note")); T("save " + f, $("dialog[open] .note").innerText === "Saved.", $("dialog[open] .note").innerText); }
   press("Close"); await wait(100); window.kashida.run("save"); await until("project", () => /Project saved/.test($(".foot").innerText) || $(".toast")); T("project saved", /Project saved/.test($(".foot").innerText));
   await wait(200);
 } catch (e) { T("run", false, String(e?.message ?? e)); }

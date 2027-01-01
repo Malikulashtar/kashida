@@ -22,6 +22,7 @@ function engineHost(post) {
     py.unpackArchive(mem["app.zip"].buffer, "zip", { extractDir: "/app" });
     py.runPython("import sys; sys.path.insert(0, '/app'); import bridge; bridge.warm()");
     call = py.globals.get("bridge").call;
+    globalThis.engineMemory = () => py._module.HEAPU8.length;       // for the tests
     mem = null; say(1);
     post({ ready: true });
   }
@@ -30,8 +31,8 @@ function engineHost(post) {
     if (m.files) { ready = start(m.files); try { await ready; } catch (e) { post({ dead: String(e && e.message || e) }); } return; }
     try {
       await ready;
-      const [error, json, blob] = call(m.name, JSON.stringify(m.args || {}), m.data ? new Uint8Array(m.data) : undefined);
-      post({ id: m.id, error, json, blob }, blob ? [blob.buffer] : []);
+      const [error, json, blob, missing] = call(m.name, JSON.stringify(m.args || {}), m.data ? new Uint8Array(m.data) : undefined);
+      post({ id: m.id, error, json, blob, missing }, blob ? [blob.buffer] : []);
     } catch (e) { post({ id: m.id, fatal: true, error: /memory|allocat|out of bounds/i.test(String(e)) ? "This is too large for the memory of a web page. Choose a smaller part or a lower resolution." : "The engine stopped on this file and was started again. Your work is still here. Try a smaller part." }); }
   };
 }

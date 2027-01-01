@@ -74,13 +74,38 @@ def _paper_model(rgb: np.ndarray, rough: np.ndarray, flatten: bool) -> np.ndarra
 def _darkness(rgb: np.ndarray, paper: np.ndarray) -> np.ndarray:
     """0 = paper, 1 = as far from paper as possible. Uses the strongest channel so
     red or coloured ink counts as ink, and handles light ink on dark paper."""
-    f = rgb.astype(np.float32)
-    lum = float(np.mean(paper))
-    if lum >= 96:
-        d = ((paper - f) / np.maximum(paper, 1)).max(axis=2)
-    else:
-        d = ((f - paper) / np.maximum(255 - paper, 1)).max(axis=2)
-    return np.clip(d, 0, 1)
+    light = float(np.mean(paper)) >= 96
+    out = np.empty(rgb.shape[:2], np.float32)
+    for y in range(0, len(rgb), 256):                                           # in strips: a large page needs little memory
+        f, p = rgb[y:y + 256].astype(np.float32), paper[y:y + 256]
+        d = (p - f) / np.maximum(p, 1) if light else (f - p) / np.maximum(255 - p, 1)
+        out[y:y + 256] = np.clip(d.max(axis=2), 0, 1)
+    return out
+
+
+def _levels(rgb: np.ndarray, opt: PreprocessOptions):
+    """How dark every point is (1 = like the ink), from where on it counts as ink, the paper, and roughly where the ink is."""
+    g = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY).astype(np.float32) / 255
+    t0 = _otsu01(g)
+    dark_is_ink = (g < t0).mean() <= 0.5
+    rough = (g < t0) if dark_is_ink else (g > t0)
+    k = max(3, int(round(max(g.shape) / 900)) * 2 + 1)
+    rough = cv2.dilate(rough.astype(np.uint8), np.ones((k, k), np.uint8)) > 0
+    paper = _paper_model(rgb, rough, opt.background_removal)
+    d = _darkness(rgb, paper)
+    core = d[d > _otsu01(d)]
+    level = float(np.median(core)) if core.size else 1.0
+    norm = np.clip(d / max(level, 0.05) * opt.contrast, 0, 1.4)
+    t = opt.threshold if opt.threshold is not None else float(np.clip(_otsu01(np.clip(norm, 0, 1)), 0.3, 0.6))
+    return norm, t, paper, rough
+
+
+def ink_map(rgba: np.ndarray) -> tuple[np.ndarray, float]:
+    """Only how dark every point is, and from where on it counts as ink. Much lighter than extract_ink."""
+    if (rgba[..., 3] < 16).mean() > 0.05:
+        return rgba[..., 3].astype(np.float32) / 255, 0.5
+    norm, t, _, _ = _levels(rgba[..., :3], PreprocessOptions())
+    return np.clip(norm, 0, 1).astype(np.float32), float(t)
 
 
 def extract_ink(rgba: np.ndarray, opt: PreprocessOptions) -> Ink:
@@ -95,18 +120,7 @@ def extract_ink(rgba: np.ndarray, opt: PreprocessOptions) -> Ink:
         return Ink(rgb.copy(), alpha, np.array([255, 255, 255], np.uint8), True, float(t),
                    np.clip(d * opt.contrast, 0, 1))
 
-    g = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY).astype(np.float32) / 255
-    t0 = _otsu01(g)
-    dark_is_ink = (g < t0).mean() <= 0.5
-    rough = (g < t0) if dark_is_ink else (g > t0)
-    k = max(3, int(round(max(g.shape) / 900)) * 2 + 1)
-    rough = cv2.dilate(rough.astype(np.uint8), np.ones((k, k), np.uint8)) > 0
-    paper = _paper_model(rgb, rough, opt.background_removal)
-    d = _darkness(rgb, paper)
-    core = d[d > _otsu01(d)]
-    level = float(np.median(core)) if core.size else 1.0
-    norm = np.clip(d / max(level, 0.05) * opt.contrast, 0, 1.4)
-    t = opt.threshold if opt.threshold is not None else float(np.clip(_otsu01(np.clip(norm, 0, 1)), 0.3, 0.6))
+    norm, t, paper, rough = _levels(rgb, opt)
     # Coverage: paper noise -> 0, solid ink -> 1, linear on the anti-aliased edge.
     lo = min(0.12, t * 0.4)
     alpha = np.clip((norm - lo) / max(0.75 - lo, 0.05), 0, 1).astype(np.float32)

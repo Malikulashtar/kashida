@@ -19,7 +19,8 @@ from .core import assemble, clean, export, planner, vector
 from .core.candidates import PLACE_TEXT
 from .core.layout import compute
 from .core.loader import Source, load, pages, sniff
-from .core.preprocess import Ink, PreprocessOptions, extract_ink
+from .core.preprocess import Ink, PreprocessOptions, extract_ink, ink_map
+from .core.lines import find_lines
 from .core.structure import stroke_width, tilt
 from .core.trace import TraceOptions, _area, ornaments, trace
 
@@ -45,7 +46,32 @@ def _place(cfg: dict) -> tuple:
     return int(cfg.get("page") or 0), tuple(a) if a else None, round(float(cfg.get("rotate") or 0), 3)
 
 
-def _part_of(doc: vector.VectorDoc, area, rotate) -> vector.VectorDoc:
+def _others(cfg: dict) -> tuple:
+    """Strokes of the lines above and below, found by `lines`."""
+    return tuple(tuple(float(v) for v in b[:4]) for b in (cfg.get("others") or [])[:400])
+
+
+def _is_other(segs, others, doc) -> bool:
+    if not others: return False
+    z = np.array([v for g in segs for v in g]); a = np.array([z.real.min() / doc.width, z.imag.min() / doc.height, z.real.max() / doc.width, z.imag.max() / doc.height])
+    b = np.array(others)
+    over = np.clip(np.minimum(a[2], b[:, 2]) - np.maximum(a[0], b[:, 0]), 0, None) * np.clip(np.minimum(a[3], b[:, 3]) - np.maximum(a[1], b[:, 1]), 0, None)
+    size = lambda q: (q[..., 2] - q[..., 0]) * (q[..., 3] - q[..., 1])
+    return bool((over / (size(a) + size(b) - over) > 0.4).any())
+
+
+def _seen_from(others, area, rotate, shape, f, at=(0, 0)) -> np.ndarray:
+    """Boxes given as fractions of the page, in the pixels of the chosen part."""
+    if not others: return np.zeros((0, 4))
+    (h, w), b = shape[:2], np.array(others)
+    x0, y0, x1, y1 = area[0] * w, area[1] * h, area[2] * w, area[3] * h
+    c, half = np.stack([(b[:, 0] + b[:, 2]) / 2 * w, (b[:, 1] + b[:, 3]) / 2 * h], 1) - [(x0 + x1) / 2, (y0 + y1) / 2], np.stack([(b[:, 2] - b[:, 0]) * w, (b[:, 3] - b[:, 1]) * h], 1) / 2
+    z = (c[:, 0] + 1j * c[:, 1]) * np.exp(-1j * np.radians(rotate))
+    c = np.stack([z.real, z.imag], 1) + [(x1 - x0) / 2, (y1 - y0) / 2]
+    return np.concatenate([c - half, c + half], 1) * f + np.tile(at, 2)
+
+
+def _part_of(doc: vector.VectorDoc, area, rotate, others=()) -> vector.VectorDoc:
     if not area and abs(rotate) < 0.01:
         return doc
     x0, y0, x1, y1 = area or (0, 0, 1, 1)
@@ -58,7 +84,7 @@ def _part_of(doc: vector.VectorDoc, area, rotate) -> vector.VectorDoc:
         for q in s.contours:
             g = [tuple(complex((z - c) * r + c - o) for z in v) for v in q.segs]
             m = np.mean([v[0] for v in g])
-            if 0 <= m.real <= w and 0 <= m.imag <= h:
+            if 0 <= m.real <= w and 0 <= m.imag <= h and not _is_other(q.segs, others, doc):
                 cts.append(vector.Contour(g, q.closed))
         if cts: out.append(replace(s, contours=cts))
     if not out:
@@ -86,11 +112,11 @@ class Projects:
         return self.root / pid
 
     # ---------------------------------------------------------------- upload
-    def create(self, data: bytes, name: str) -> dict:
+    def create(self, data: bytes, name: str, pid: str | None = None) -> dict:
         kind = sniff(data, name)
         src = load(data, name)
         pp = pages(data, kind)
-        pid = secrets.token_hex(8)
+        pid = pid or secrets.token_hex(8)
         d = self.root / pid; d.mkdir()
         f = d / f"original.{kind}"
         f.write_bytes(data); f.chmod(0o444)
@@ -147,14 +173,14 @@ class Projects:
     def _outlines(self, pid, cfg):
         """Step one: the chosen part of the upload as clean vector outlines."""
         pre, opt = PreprocessOptions.from_dict(cfg.get("preprocess")), TraceOptions.from_dict(cfg.get("trace"))
-        page, area, rotate = _place(cfg)
-        key = (pid, page, area, rotate, repr(pre), repr(opt))
+        (page, area, rotate), others = _place(cfg), _others(cfg)
+        key = (pid, page, area, rotate, others, repr(pre), repr(opt))
         if key in self.outlines:
             return self.outlines[key]
         src = self.source(pid, page)
         white = np.array([255] * 3, np.uint8)
         if src.kind == "vector":
-            r = _part_of(src.doc, area, rotate), None, white, None, None
+            r = _part_of(src.doc, area, rotate, others), None, white, None, None
         else:
             full = clean.region(src.rgba, area, rotate)
             f = _shrink(full)                                # a broad pen scanned finely: more pixels than the outlines need
@@ -178,7 +204,8 @@ class Projects:
                 wide, ox, oy = clean.region(src.rgba, area, rotate, 0.6)
                 if wide.shape[:2] != full.shape[:2]:
                     around = extract_ink(size(wide), pre)
-                    other, cut = clean.neighbours(around.darkness > around.threshold, int(round(ox * f)), int(round(oy * f)), rgba.shape[1], rgba.shape[0], nib)
+                    at = int(round(ox * f)), int(round(oy * f))
+                    other, cut = clean.neighbours(around.darkness > around.threshold, *at, rgba.shape[1], rgba.shape[0], nib, _seen_from(others, area, rotate, src.rgba.shape, f, at))
                     if (np.where(other, 0, dark) > ink.threshold).sum() > 0.2 * (dark > ink.threshold).sum():      # else the box cuts everything: keep it
                         dark = np.where(other, 0, dark).astype(dark.dtype)
                         ink = replace(ink, darkness=dark)
@@ -288,6 +315,20 @@ class Projects:
             if d < 0.3 * nib and (near is None or d < near[0]):
                 near = (d, s["id"])
         return dict(best, site=near and near[1])
+
+    def lines(self, pid, page=0) -> list[dict]:
+        """The written lines of a page, from top to bottom: see find_lines.
+        Quick: the page is looked at in a small size and nothing is traced."""
+        src = self.source(pid, page)
+        if src.kind == "vector":
+            rgba = vector.rasterise(src.doc, 2000, src.doc.background or (255, 255, 255))
+        else:
+            f = min(1, 2200 / max(src.rgba.shape[:2]))
+            rgba = src.rgba if f == 1 else cv2.resize(src.rgba, None, fx=f, fy=f, interpolation=cv2.INTER_AREA)
+            sheet = clean.paper_mask(rgba[..., :3]) if (rgba[..., 3] > 250).all() else None
+            if sheet is not None and 0.05 < sheet.mean() < 0.985:
+                rgba = clean.blank_outside(rgba, sheet)
+        return find_lines(*ink_map(rgba))
 
     # ---------------------------------------------------------------- the original, as uploaded
     def preview(self, pid, page=0, area=None, rotate=0.0, max_w=3600) -> bytes:

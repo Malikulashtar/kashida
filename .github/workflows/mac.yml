@@ -9,7 +9,7 @@ permissions:
 jobs:
   build:
     runs-on: macos-15
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Build the app and the disk image
@@ -32,6 +32,15 @@ jobs:
           for p in "second first/*.kashida" "third first/*.pdf" "scan scan/scan.pdf"; do set -- $p
             open -n -W -a $A --env KASHIDA_TEST="$PWD/out/$1" out/$2 & n=$!; for i in $(seq 100); do [ -f out/$1/result.txt ] && break; sleep 1; done; cat out/$1/result.txt; echo; grep -q '^ok' out/$1/result.txt; if grep -q FAIL out/$1/result.txt; then exit 1; fi; wait $n || true
           done
+      - name: A batch, and opening it again
+        timeout-minutes: 8
+        run: |
+          set -eo pipefail; A=/Applications/Kashida.app; mkdir -p out/batch out/again "$RUNNER_TEMP/pages/more"; cp mac/test4.js out/batch/test.js; cp mac/test5.js out/again/test.js
+          cp samples/naskh-manuscript-line.png samples/naskh-manuscript-line-2.png "$RUNNER_TEMP/pages/"; cp samples/naskh-outline.svg "$RUNNER_TEMP/pages/more/"
+          one() { local d="$1" n; shift; open -n -W -a $A --env KASHIDA_TEST="$PWD/$d" "$@" & n=$!; for i in $(seq 200); do [ -f $d/result.txt ] && break; sleep 1; done; cat $d/result.txt; echo; grep -q '^ok' $d/result.txt; if grep -q FAIL $d/result.txt; then exit 1; fi; wait $n || true; }
+          one out/batch "$RUNNER_TEMP/pages" mac/test-pages.pdf; ls -la out/batch; for z in out/batch/*.zip out/batch/*.kashida; do unzip -tq "$z"; done
+          one out/again out/batch/*.kashida; ls -la out/again
+          for f in out/again/*.svg; do cmp "$f" "out/batch/$(basename "$f")"; done; echo "the same files, byte for byte"
       - name: The Intel half, under Rosetta
         continue-on-error: true
         timeout-minutes: 6
@@ -42,21 +51,25 @@ jobs:
         continue-on-error: true
         timeout-minutes: 5
         run: mac/hands.sh "$PWD/out/hands"
+      - name: It updates itself
+        continue-on-error: true
+        timeout-minutes: 6
+        run: mac/update-test.sh mac/build "$PWD/out/update"
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: test-macos-15, path: out }
       - uses: actions/upload-artifact@v4
-        with: { name: dmg, path: mac/build/*.dmg }
+        with: { name: dmg, path: "mac/build/*.dmg\nmac/build/update.json" }
 
   elsewhere:
     name: Try it on ${{ matrix.os }}
     needs: build
     strategy: { fail-fast: false, matrix: { os: [macos-26] } }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 12
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
-        with: { sparse-checkout: "mac\nsamples" }
+        with: { sparse-checkout: "mac\nsamples\nKashida.html", sparse-checkout-cone-mode: false }
       - uses: actions/download-artifact@v4
         with: { name: dmg, path: dmg }
       - name: Use the app
@@ -69,6 +82,11 @@ jobs:
         continue-on-error: true
         timeout-minutes: 5
         run: mac/hands.sh "$PWD/out/hands"
+      - name: It updates itself
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 6
+        run: mac/update-test.sh dmg "$PWD/out/update"
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "test-${{ matrix.os }}", path: out }
