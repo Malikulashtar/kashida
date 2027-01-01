@@ -44,7 +44,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelega
             done(true)
         case "choose":
             let p = NSOpenPanel(); p.allowedContentTypes = readable; p.allowsMultipleSelection = b["many"] as? Bool ?? false; p.canChooseDirectories = p.allowsMultipleSelection
-            p.beginSheetModal(for: window) { done($0 == .OK ? self.files.describe(p.urls) : [] as [Any]) }
+            p.beginSheetModal(for: window) { done($0 == .OK ? self.files.describe(p.urls) : []) }
         case "folder": files.folder(in: window, done: done)
         case "begin": files.begin(b, in: window, done: done)
         case "part": done(files.part(b))
@@ -85,7 +85,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelega
             let icon = NSWorkspace.shared.icon(forFile: u.path); icon.size = NSSize(width: 16, height: 16); i.image = icon; m.addItem(i)
         }
         if m.items.isEmpty { let i = NSMenuItem(title: "No Recent Files", action: nil, keyEquivalent: ""); i.isEnabled = false; m.addItem(i) }
-        else { m.addItem(.separator()); m.addItem(NSMenuItem(title: "Clear Menu", action: #selector(NSDocumentController.clearRecentDocuments(_:)), keyEquivalent: "")) }
+        else { m.addItem(.separator()); let i = NSMenuItem(title: "Clear Menu", action: #selector(NSDocumentController.clearRecentDocuments(_:)), keyEquivalent: ""); i.target = NSDocumentController.shared; m.addItem(i) }
     }
 
     // MARK: questions and links

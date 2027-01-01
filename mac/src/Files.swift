@@ -50,7 +50,7 @@ final class Files: NSObject, WKURLSchemeHandler {
             let temp = FileManager.default.temporaryDirectory.appendingPathComponent("kashida-\(UUID().uuidString)")
             guard FileManager.default.createFile(atPath: temp.path, contents: nil), let h = try? FileHandle(forWritingTo: temp) else { return done(false) }
             self.next += 1; self.writers[self.next] = Writer(temp: temp, to: to, handle: h)
-            done(["writer": self.next, "at": self.number(to), "name": to.lastPathComponent])
+            done(["writer": self.next, "at": self.number(to), "name": to.lastPathComponent] as [String: Any])
         }
         if let u = url(b["at"]) { return start(u) }
         if let d = url(b["folder"]) { return start(free(name, in: d)) }
@@ -83,8 +83,8 @@ final class Files: NSObject, WKURLSchemeHandler {
         return u
     }
     func folder(in window: NSWindow, done: @escaping (Any) -> Void) {
-        if let t = testFolder { return done(["folder": number(t), "name": t.lastPathComponent]) }
+        if let t = testFolder { return done(["folder": number(t), "name": t.lastPathComponent] as [String: Any]) }
         let p = NSOpenPanel(); p.canChooseDirectories = true; p.canChooseFiles = false; p.canCreateDirectories = true; p.prompt = "Export Here"; p.message = "Choose the folder for the finished files. Nothing already in it is replaced."
-        p.beginSheetModal(for: window) { r in if r == .OK, let u = p.url { done(["folder": self.number(u), "name": u.lastPathComponent]) } else { done(false) } }
+        p.beginSheetModal(for: window) { r in if r == .OK, let u = p.url { done(["folder": self.number(u), "name": u.lastPathComponent] as [String: Any]) } else { done(false) } }
     }
 }

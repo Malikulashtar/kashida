@@ -1,7 +1,8 @@
 #!/bin/bash
 # An installed older Kashida finds the new one, asks, installs it and starts again: update-test.sh <folder with the disk image and update.json> <folder for pictures>
-# Meant for a test machine: it replaces /Applications/Kashida.app.
+# Only for a test machine: it replaces /Applications/Kashida.app.
 set -u
+[ "${CI:-}" = true ] || { echo "This replaces the Kashida in Applications, so it only runs on a test machine (CI=true)."; exit 1; }
 NEW="$(cd "$1" && pwd)"; OUT="$2"; HERE="$(cd "$(dirname "$0")" && pwd)"; mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"; : > "$OUT/result.txt"
 T="$(mktemp -d)"; A=/Applications/Kashida.app
 ok() { if [ "$2" = 0 ]; then echo "ok   $1 ${3:-}"; else echo "FAIL $1 ${3:-}"; fi | tee -a "$OUT/result.txt"; }

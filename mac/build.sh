@@ -1,16 +1,19 @@
 #!/bin/bash
 # Builds Kashida.app, the disk image and update.json in mac/build. Needs a Mac with Apple's Command Line Tools.
-# TRYOUT=1.1.9 mac/build.sh <folder> builds only an app with that version number, which looks for updates on this Mac (see update-test.sh).
+# TRYOUT=1.1.9 mac/build.sh <new folder> builds only an app with that version number, which looks for updates on this Mac (see update-test.sh).
 set -euo pipefail
 cd "$(dirname "$0")"
+if [ -n "${1:-}" ] && [ -e "$1" ]; then echo "$1 is already there. Name a new folder."; exit 1; fi       # only its own build folder is ever emptied
 OUT="${1:-build}" VERSION="${TRYOUT:-$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Info.plist)}"
 APP="$OUT/Kashida.app" STAGE="$OUT/image"
-rm -rf "$OUT"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$STAGE"
+[ -n "${1:-}" ] || rm -rf build
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$STAGE"
+P=""
 for A in arm64 x86_64; do
   xcrun swiftc -O ${TRYOUT:+-D TRYOUT} -target "$A-apple-macos14.0" -framework AppKit -framework WebKit -framework CryptoKit -framework UniformTypeIdentifiers src/*.swift -o "$OUT/Kashida-$A" &
-  P[${#P[@]}]=$!
+  P="$P $!"
 done
-for p in "${P[@]}"; do wait "$p"; done
+for p in $P; do wait $p; done
 xcrun lipo -create "$OUT"/Kashida-arm64 "$OUT"/Kashida-x86_64 -output "$APP/Contents/MacOS/Kashida"
 cp Info.plist "$APP/Contents/Info.plist"; cp Kashida.icns ../Kashida.html "$APP/Contents/Resources/"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
