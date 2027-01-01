@@ -4,7 +4,9 @@ import type { Pick } from "./Viewer";
 
 const LEVEL: Record<string, string> = { recommended: "Recommended", neutral: "Acceptable", discouraged: "Less suited", unlisted: "Not listed", forbidden: "Better not" };
 const SRC: Record<string, string> = { B06: "Benatia, Elyaakoubi & Lazrek 2006", Afifi: "Fawzi Afifi", Raqim: "Raqim Naskh patterns" };
-const Pair = ({ s }: { s: Site }) => (s.extra ? <span className="pair">✎</span> : <span className="pair" lang="ar">{s.right.ar}<i>ـــ</i>{s.left.ar}</span>);
+/** Keeps the letters joined where the colour changes; Safari needs to be told. */
+const J = "\u200d";
+const Pair = ({ s }: { s: Site }) => (s.extra ? <span className="pair">✎</span> : <span className="pair" lang="ar">{s.right.ar + J}<i>{`${J}ـــ${J}`}</i>{J + s.left.ar}</span>);
 const rtl = (a: Site, b: Site) => a.line - b.line || b.x - a.x;
 
 export default function Inspector({ model: m, plan, state, mine, added, needPx, pick, setPick, onSite, onGap, onMark, onSag, onSuggested, onOpen, seal, onClear, onGapKind, onUseWidth, onExtended }: {
