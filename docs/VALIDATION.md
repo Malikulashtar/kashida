@@ -107,13 +107,13 @@ exported into a folder and into a ZIP file, saved, opened again and exported onc
 
 **Updating** is tried on macOS 15 and 26, from start to finish, with an older version in Applications and the new one on a small web server on the same Mac (`mac/update-test.sh`): it asks,
 downloads, installs, starts again as the new version, and leaves nothing behind. A disk image that is not the announced one is refused. Only the address differs from the
-real thing.
+real thing. After every new version the real thing is tried as well: version 1.2 on macOS 15 finds the newest one on GitHub and installs it
+(`.github/published-test.sh`). It did so with 1.2.1.
 
 ## Not tested
 
 * A calligrapher's judgement of the results. This is the most important missing test.
 * Large-nib panels, and photographs taken at a steep angle.
-* An update that comes from GitHub itself, because 1.2 is the first version that can look for one. The tests used a copy on the same Mac.
 * A batch of hundreds of lines in the Mac app. That was done in Chromium; the Mac app was tried with nine.
 * The Mac app on macOS 14. It is built for it, but was run on macOS 15 and 26, on Apple silicon, with the Intel half under Rosetta on macOS 15.
 * Firefox, and Safari outside the Mac app. `Kashida.html` was tested in Chromium.
