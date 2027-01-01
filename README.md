@@ -52,7 +52,7 @@ Build `Kashida.html` after a change (Node 20+, Python 3.10+):
 cd web && npm install && ./vendor.sh && pip install --target .site svgelements defusedxml && python pack.py .site && npm run build
 ```
 
-Build the Mac app, on a Mac: `mac/build.sh`. On GitHub this happens by itself: every change to the app builds it, tries it on macOS 14, 15 and 26, and
+Build the Mac app, on a Mac: `mac/build.sh`. On GitHub this happens by itself: every change to the app builds it, tries it on macOS 15 and 26, and
 puts the disk image and pictures of the tests on the branch `mac-build`. Look at the pictures, then copy the image to `main`.
 
 Tests: `cd backend && pip install -r requirements.txt pytest httpx && python -m pytest`, and `cd web && npm test && npm run typecheck`.

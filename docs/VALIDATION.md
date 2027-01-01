@@ -85,4 +85,5 @@ A letter mistaken for an ornament is kept intact but cannot be extended. Some fa
 
 * A calligrapher's judgement of the results. This is the most important missing test.
 * Large-nib panels, and photographs taken at a steep angle.
+* The Mac app on macOS 14. It is built for it, but was run on macOS 15 and 26, on Apple silicon, with the Intel half under Rosetta on macOS 15.
 * Firefox, and Safari outside the Mac app. `Kashida.html` was tested in Chromium.
