@@ -30,7 +30,7 @@ jobs:
           # a project, and the PDF, opened by double-click
           mkdir -p out/second out/third; cp mac/test2.js out/second/test.js; cp mac/test2.js out/third/test.js
           for p in "second kashida" "third pdf"; do set -- $p
-            open -n -W -a $A --env KASHIDA_TEST="$PWD/out/$1" out/first/*.$2 & n=$!; for i in $(seq 100); do [ -f out/$1/result.txt ] && break; sleep 1; done; cat out/$1/result.txt; grep -q '^ok' out/$1/result.txt; wait $n || true
+            open -n -W -a $A --env KASHIDA_TEST="$PWD/out/$1" out/first/*.$2 & n=$!; for i in $(seq 100); do [ -f out/$1/result.txt ] && break; sleep 1; done; cat out/$1/result.txt; echo; grep -q '^ok' out/$1/result.txt; wait $n || true
           done
       - name: The Intel half, under Rosetta
         continue-on-error: true
@@ -46,9 +46,34 @@ jobs:
         with: { name: test-results, path: out }
       - uses: actions/upload-artifact@v4
         with: { name: dmg, path: mac/build/*.dmg }
-      - name: Publish
+      - name: Draft a release
         if: startsWith(github.ref, 'refs/tags/v')
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "Kashida ${GITHUB_REF_NAME#v}" --notes-file mac/release.md
-          gh release upload "$GITHUB_REF_NAME" mac/build/*.dmg Kashida.html --clobber
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --draft --title "Kashida ${GITHUB_REF_NAME#v}" --notes-file mac/release.md
+          (cd out; zip -qr ../test-macos-15.zip .)
+          gh release upload "$GITHUB_REF_NAME" mac/build/*.dmg Kashida.html test-macos-15.zip --clobber
+
+  elsewhere:
+    name: Try it on ${{ matrix.os }}
+    needs: build
+    strategy: { fail-fast: false, matrix: { os: [macos-14, macos-26] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: mac }
+      - uses: actions/download-artifact@v4
+        with: { name: dmg, path: dmg }
+      - name: Use the app
+        run: |
+          set -eo pipefail; sw_vers
+          hdiutil attach "$(ls dmg/*.dmg)" -nobrowse -mountpoint "$RUNNER_TEMP/image"; cp -R "$RUNNER_TEMP/image/Kashida.app" /Applications/
+          mkdir -p out; cp mac/test.js out/; KASHIDA_TEST="$PWD/out" perl -e 'alarm 200; exec @ARGV' /Applications/Kashida.app/Contents/MacOS/Kashida
+      - name: A normal start, on the real screen
+        if: always()
+        run: open -a /Applications/Kashida.app; sleep 9; screencapture -x out/screen.png || true; pgrep -x Kashida
+      - name: Add the pictures to the draft
+        if: always() && startsWith(github.ref, 'refs/tags/v')
+        env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+        run: (cd out; zip -qr ../test-${{ matrix.os }}.zip .); gh release upload "$GITHUB_REF_NAME" test-${{ matrix.os }}.zip --clobber

@@ -51,8 +51,8 @@ Build `Kashida.html` after a change (Node 20+, Python 3.10+):
 cd web && npm install && ./vendor.sh && pip install --target .site svgelements defusedxml && python pack.py .site && npm run build
 ```
 
-Build the Mac app, on a Mac: `mac/build.sh`. On GitHub this happens by itself: every push to `main` builds and tries out the app, and a tag such as
-`v1.2` also publishes it under Releases.
+Build the Mac app, on a Mac: `mac/build.sh`. On GitHub this happens by itself: every push to `main` builds the app and tries it out, and a tag such as
+`v1.2` also drafts a release with the files and pictures from the test. Look at the pictures, delete them from the draft and publish it.
 
 Tests: `cd backend && pip install -r requirements.txt pytest httpx && python -m pytest`, and `cd web && npm test && npm run typecheck`.
 
