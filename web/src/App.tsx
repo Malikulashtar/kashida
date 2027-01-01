@@ -52,16 +52,19 @@ export default function App() {
   });
 
   // ------------------------------------------------------------------ menus and keys
-  const active = screen === "single" ? single.current : screen === "inspect" ? inspect.current : null, st = screen === "single" ? one : screen === "inspect" ? part : NONE, inBatch = screen === "batch" || screen === "inspect", some = b.items.length > 0, ready = b.items.some((i) => i.state === "ready");
+  const st = screen === "single" ? one : screen === "inspect" ? part : NONE, inBatch = screen === "batch" || screen === "inspect", some = b.items.length > 0, ready = b.items.some((i) => i.state === "ready");
   const dirty = one.dirty || b.changed && some;
   const can = ["keys", ...(screen !== "home" ? ["home"] : []), ...(screen !== "single" ? ["single"] : []), ...(screen !== "batch" ? ["batch"] : []),
     ...(st.has && !st.busy ? ["export", "copy", "in", "out", "fit", ...(st.undo ? ["undo"] : []), ...(st.redo ? ["redo"] : [])] : []), ...(screen === "single" && st.has && !st.busy || inBatch && some && !b.busy ? ["save", "saveas"] : []),
     ...(screen === "inspect" && st.has && !st.busy ? ["saveone"] : []), ...(screen === "batch" && ready && !b.out ? ["export"] : []), ...(screen === "batch" && b.gone ? ["undo"] : []), ...(screen === "inspect" && at > 0 ? ["prev"] : []), ...(screen === "inspect" && at < b.items.length - 1 ? ["next"] : [])];
   const saveBatch = (as = false) => batch.save(as).catch((e) => { setProblem((e as Error).message); return false; });
   const run = (what: string) => {
+    // The editor is asked for when the command comes, never earlier: it changes without this part being drawn again, and an old one would save old work.
+    const editor = (screen === "single" ? single : screen === "inspect" ? inspect : null)?.current;
+    if (editor && (["export", "copy", "in", "out", "fit", "undo", "redo", "saveone"].includes(what) || screen === "single" && (what === "save" || what === "saveas"))) return editor.run(what);
     if (!can.includes(what)) return;
     if (what === "keys") setKeys(true); else if (what === "home" || what === "single" || what === "batch") go(what); else if (what === "next") step(1); else if (what === "prev") step(-1);
-    else if (inBatch && (what === "save" || what === "saveas")) saveBatch(what === "saveas"); else if (screen === "batch") { if (what === "export") setExporting(true); if (what === "undo") batch.bringBack(); } else active?.run(what);
+    else if (inBatch && (what === "save" || what === "saveas")) saveBatch(what === "saveas"); else if (screen === "batch") { if (what === "export") setExporting(true); if (what === "undo") batch.bringBack(); }
   };
   const saveAll = async () => { if (one.dirty) { go("single"); if (!(await single.current!.save())) return false; } if (batch.snap.changed && batch.snap.items.length) { go("batch"); if (!(await saveBatch())) return false; } return true; };
   (window as any).kashida = { run, saveAll, batch, take: async (list: { name: string; url: string; at: number }[]) => { try { await take(await fetched(list)); } catch (e) { setProblem((e as Error).message); } } };

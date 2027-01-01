@@ -17,6 +17,10 @@ keys 'keystroke "o" using command down' 3; shot 1-open; goto "$D/line.png"; keys
 keys 'keystroke "s" using command down' 3; shot 4-save; goto "$D"; keys 'key code 36' 4; shot 5-saved
 [ -s "$D/line.kashida" ]; ok "opened with the Open window, saved with the Save window" $?
 has "$D/line.kashida" 'any(v > 0 for v in p["mine"]["sites"].values())'; ok "a Kashida added with the mouse" $?
+# one step longer and saved, then four steps in a row and saved: the file must have all four
+len() { python3 -c 'import json,sys; print(sum(json.load(open(sys.argv[1]))["mine"]["sites"].values()))' "$D/line.kashida"; }
+A="$(len)"; keys 'key code 123' 1; keys 'keystroke "s" using command down' 3; B="$(len)"; for i in 1 2 3 4; do keys 'key code 123' 0.5; done; keys 'keystroke "s" using command down' 3; C="$(len)"
+python3 -c "import sys; a, b, c = $A, $B, $C; sys.exit(not (b > a and abs((c - b) - 4 * (b - a)) <= 3))"; ok "several changes in a row, then ⌘S: all of them are in the file" $? "$A, $B, $C"
 keys 'keystroke "z" using command down' 2; keys 'keystroke "e" using command down' 3; shot 6-export
 "$CLICK" 718 489; sleep 5; shot 7-export-save
 keys 'key code 36' 4; F="$(find "$HOME" -maxdepth 3 -name 'line *in.svg' -not -path '*/Library/*' 2>/dev/null | head -1)"; grep -q '<svg' "$F" 2>/dev/null; ok "exported an SVG with the Save window" $? "$F"

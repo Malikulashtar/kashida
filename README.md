@@ -5,7 +5,7 @@ calligrapher would: curved Kashidas and wider word spaces.
 
 ## Get it
 
-**Mac:** **[Download Kashida v1.2.dmg](https://github.com/Malikulashtar/kashida/raw/main/Kashida%20v1.2.dmg)** (for Apple silicon and Intel Macs with macOS 14 or later). Open it
+**Mac:** **[Download Kashida v1.1.dmg](https://github.com/Malikulashtar/kashida/raw/main/Kashida%20v1.1.dmg)** (for Apple silicon and Intel Macs with macOS 14 or later). Open it
 and drag Kashida onto Applications.
 
 The first time, your Mac will say it cannot check the app, because it is not registered with Apple. Close that message, open

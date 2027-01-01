@@ -94,7 +94,7 @@ jobs:
   # The newest disk image and the pictures of its tests, on a branch of their own. Look at them before the image goes on main.
   hand-over:
     needs: [build, elsewhere]
-    if: always() && needs.build.result == 'success'
+    if: always()                       # also when something failed: the pictures show what
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:

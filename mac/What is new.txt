@@ -1,5 +1,5 @@
 # Shown to everyone when their Kashida offers this version. One line for each point, at most six.
-Batch: every harakah stays with its line. In version 1.2 the highest ones could be cut off.
+Corrects two faults of version 1.2: in a batch the highest harakat could be cut off, and ⌘S could save without your last change.
 Batch processing: many files, a folder or a whole PDF at once, with every line as a file of its own.
 Export everything together, into a folder or one ZIP file.
 Save a whole batch as one file (⌘S) and carry on another day.
