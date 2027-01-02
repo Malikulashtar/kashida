@@ -3,45 +3,58 @@
 Widens handwritten Naskh, for example from 40 to 50 inches, without enlarging or stretching a single letter. It uses only what a
 calligrapher would: curved Kashidas and wider word spaces.
 
-## Get it
+## Download
 
-**Mac:** **[Download Kashida v1.2.1.dmg](https://github.com/Malikulashtar/kashida/raw/main/Kashida%20v1.2.1.dmg)** (for Apple silicon and Intel Macs with macOS 14 or later). Open it
-and drag Kashida onto Applications.
+**[Download Kashida](https://github.com/Malikulashtar/kashida/releases/latest)**
 
-The first time, your Mac will say it cannot check the app, because it is not registered with Apple. Close that message, open
-**System Settings → Privacy & Security**, scroll down to Security, and click **Open Anyway** next to Kashida. You do this once.
+**Mac:** choose the file that ends in `.dmg` (Apple silicon and Intel Macs, macOS 14 or later).
 
-From then on it keeps itself up to date: when there is a new version it asks, and **Update** installs it. To look at once, choose
-**Check for Updates…** in the Kashida menu. Version 1.1 cannot do this yet, so replace it by hand one last time.
+1. Open the DMG and drag Kashida to Applications.
+2. Open Kashida. The first time, your Mac will say it cannot check the app, because it is not registered with Apple. Close that message.
+3. Open System Settings, choose Privacy & Security, scroll down to Security, and click **Open Anyway** next to the line about Kashida.
 
-**Windows, or without installing:** **[download Kashida.html](https://github.com/Malikulashtar/kashida/raw/main/Kashida.html)** and double-click it.
+You do this once. After that, Kashida updates itself.
 
-Both work without internet, and your artwork stays on your computer. The Mac app only asks GitHub whether there is a newer version; you can switch that off in
-the Kashida menu. `Kashida.html` does not update itself: download it again.
+**Windows, or without installing:** choose **Kashida.html** and double-click it. It is the same app. It does not update itself: download it again.
+
+Both work without internet, and your artwork stays on your computer.
 
 ## Use it
 
-1. Open a PNG, JPG, TIFF, PDF or SVG. With a full page, drag a box around your text and press **Use this text**.
-2. Type the written width and the width you need. The app suggests its Kashidas in three versions: Conservative, Balanced and Extended.
+1. Drop your files: PNG, JPG, TIFF, PDF or SVG, or a whole folder. Say how much wider, and press **Add the Kashidas**.
+   * **A text I choose:** with a full page, drag a box around your text and press **Use this text**.
+   * **Every line:** each line of each page becomes a text of its own. With several files it always works this way.
+2. Type the written width and the width you need, for example 40 and 50 inches. Choose **Conservative**, **Balanced** or **Extended**: click, or keys 1 to 3.
 3. **Add your own:** click any stroke of a letter, or a **+**. A Kashida opens right there.
 4. Click a gold dot to change a Kashida: drag its white handle, make it deeper or flatter, or remove it. Yours stay as you set them, and the
-   app's own ones share out the rest, so the width still comes out right. To stop that, switch off **Keep the needed width**.
-5. **Export** as SVG, PDF, PNG, TIFF or JPEG at the exact size. **Save project** keeps everything in one `.kashida` file.
+   app's own ones share out the rest, so the width still comes out right. To stop that, switch off **Keep the needed width** under **Settings**.
+5. **Export** (⌘E) as SVG, PDF, PNG, TIFF or JPEG at the exact size.
 
-If a Kashida cannot be opened where you click, for example on a dot or in a closed loop, the app tells you why.
+If a Kashida cannot be opened where you click, for example on a dot or in a closed loop, the app tells you why. Typing what the text says is
+optional. It helps the app name the letters and is never drawn.
 
-Typing what the text says is optional. It helps the app name the letters and is never drawn.
+## Batches
 
-## Many at once
+* The list shows every text. **Not wide enough** shows only those that did not reach the width you asked for.
+* On the right you set the width for all: a **percentage**, **all equal**, or an **exact size**. Tick some texts to give only those other settings.
+* Click a text to change it by hand. The others stand at its side. **Previous** and **Next**, or Page Up and Page Down, go through them.
+* **Export all** puts one file for each text in a folder (on the Mac) or in one ZIP file.
+* **Save batch** (⌘S) puts everything in one `.kashida` file: the originals, settings and your own Kashidas. Double-click it to carry on, on any computer.
 
-1. Choose **Batch processing** and add files, a whole folder, or a PDF. Every line of a page becomes a text of its own; switch off **Each line its own file**
-   to keep pages whole. Remove what you do not need with **×**; **Undo** brings it back.
-2. Set the width for all: wider by a **percentage**, **all equal**, or an **exact size**. Tick some texts to give only those other settings.
-3. Click a text to see it large, and add or change its Kashidas by hand. Page Up and Page Down go to the next one.
-4. **Export all** puts one file for each text in a folder (on the Mac) or in one ZIP file.
-5. **Save batch** (⌘S) keeps everything in one `.kashida` file: the originals, settings and your own Kashidas. Open it another day and carry on.
+What you had open also comes back by itself: choose **Continue** on the start screen. It is kept only on your computer, and only the last one, so save
+what you want to keep.
 
 A line takes a few seconds. You can go on working in the texts that are ready while the others are read.
+
+## Updates
+
+The Mac app looks at the releases of this repository when it opens and once an hour while it is open. When there is a newer version it asks: **Update** or
+**Later**. Update downloads it, checks that it arrived complete, puts it in place of the old one and restarts Kashida. If anything goes wrong, the version
+you have stays as it is.
+
+Kashida has to be in Applications for this. **Kashida › Check for Updates…** looks right away, and **Look for Updates Automatically** in the same menu turns it
+off. It only reads a small file, `update.json`. Nothing about you or your artwork is sent. This works only while this repository is public. Version 1.1 cannot
+do this yet, so replace it by hand one last time.
 
 ## What to know
 
@@ -67,18 +80,14 @@ Build `Kashida.html` after a change (Node 20+, Python 3.10+):
 cd web && npm install && ./vendor.sh && pip install --target .site svgelements defusedxml && python pack.py .site && npm run build
 ```
 
-Build the Mac app, on a Mac: `mac/build.sh`. On GitHub this happens by itself: every change to the app builds it, tries it on macOS 15 and 26, and
-puts the disk image, `update.json` and pictures of the tests on the branch `mac-build`.
+Build the Mac app, on a Mac: `mac/build.sh`. On GitHub this happens by itself, on `main` and on every branch whose name begins with `release-`. It tries the
+app on macOS 15 and 26, and puts the disk image and pictures of the tests on the branch `mac-build`.
 
-Publish a new version:
+To publish an update, raise both version numbers in `mac/Info.plist` and the one in `web/package.json`, and write what changed in `mac/What is new.txt`. Once
+that is on `main`, GitHub builds the disk image, tries the app and a real update, and puts it under **Releases** if all of it works. Everyone who has Kashida is
+asked from then on. A version that is out is never replaced.
 
-1. Raise both version numbers in `mac/Info.plist` and the one in `web/package.json`, and say what is new in `mac/What is new.txt`.
-2. Push, wait for the build, and look at the pictures on `mac-build`.
-3. Copy the new disk image **and** `update.json` from `mac-build/dmg` to the top of `main`, in one commit, and change the link above.
-4. GitHub then tries the real thing: a Mac with version 1.2 finds the new one and installs it (`.github/published-test.sh`).
-
-Every installed Kashida reads `update.json` on `main` and offers that version within the hour. This needs the repository to be public. It installs the
-disk image only if its size and SHA-256 are the ones in `update.json`.
+`update.json` and the disk image on `main` are only for versions 1.2 and 1.2.1, which still look for updates there.
 
 Tests: `cd backend && pip install -r requirements.txt pytest httpx && python -m pytest`, and `cd web && npm test && npm run typecheck`.
 

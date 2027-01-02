@@ -119,3 +119,9 @@ The depth of the uploaded work's own joins is measured too, and new curves follo
 | Paper texture and shading inside the ink are not carried into the result. | This is the price of clean vector artwork. The scan is kept, and the paper colour can be used as background. |
 | Joins with almost no stroke between the letters (بر, له) cannot be opened safely. | They are left out rather than distorting a letter. |
 | Taste. | Every decision is editable, and the tool stops at natural limits and reports the shortfall. |
+
+## What was open comes back
+
+`web/src/lib/keep.ts` keeps the open artwork and the open batch in the browser's own storage on this computer (IndexedDB). A page and a reading never change
+once they are there, so after a change only a small list is written: settings, sizes and your own Kashidas. It holds the last artwork and the last batch, and
+it goes when the batch is cleared. It is a safety net; saving is still what keeps your work.

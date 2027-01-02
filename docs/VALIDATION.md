@@ -94,6 +94,8 @@ A letter mistaken for an ornament is kept intact but cannot be extended. Some fa
   files into one ZIP 34 seconds.
 * **How far the lines can go.** With 25 % more width asked for, the Extended version reached all of it on 183 of the 259 lines. The other 76 do not have enough places for
   it under the rules; the list shows how much each one reached.
+* **Work comes back by itself.** A window that was closed without saving, also in the middle of reading, offers its work again, and the batch then gives
+  the same files. A batch of 259 lines was kept within a second and came back in 0.6 seconds (Chromium). `mac/test6.js` does it in the Mac app.
 * **Nothing changes by saving.** A batch that is saved, opened again and exported gives the same SVG files to the last byte (`mac/test5.js`, `backend/tests/test_batch.py`).
 * **Something goes wrong.** Damaged and unknown files are named in the list and do not stop the others. If an engine crashes or runs out of memory it starts again and
   carries on with the next text.
