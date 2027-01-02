@@ -111,8 +111,8 @@ exported into a folder and into a ZIP file, saved, opened again and exported onc
 
 **Updating** is tried on macOS 15 and 26, from start to finish, with an older version in Applications and the new one on a small web server on the same Mac (`mac/update-test.sh`): it asks,
 downloads, installs, starts again as the new version, and leaves nothing behind. A disk image that is not the announced one is refused. Only the address differs from the
-real thing. After every new version the real thing is tried as well: version 1.2 on macOS 15 finds the newest one on GitHub and installs it
-(`.github/published-test.sh`). It did so with 1.2.1.
+real thing. After every release the real thing is tried as well: the same version with a lower number, on macOS 15, finds the release on GitHub and installs it
+(`mac/from-github.sh`). It did so with 1.3. Version 1.2.1, which still looks on `main`, found and installed 1.3 too.
 
 ## Not tested
 
