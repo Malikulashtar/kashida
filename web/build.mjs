@@ -1,10 +1,12 @@
 /* Everything in one HTML file that opens with a double-click: node build.mjs */
 import { build } from "esbuild";
-import { readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync, existsSync, statSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url)), at = (...p) => resolve(here, ...p), read = (p) => readFileSync(at(p));
 const safe = (s) => s.replace(/<\/script/gi, "<\\/script").replace(/<!--/g, "<\\!--");
+const engine = readdirSync(at("../backend/app"), { recursive: true }).filter((f) => /\.(py|json|onnx)$/.test(f)).map((f) => `../backend/app/${f}`).concat("engine/bridge.py"), packed = statSync(at(".parts/app.zip")).mtimeMs;
+const late = engine.filter((f) => statSync(at(f)).mtimeMs > packed); if (late.length) throw new Error(`The engine has changed since it was packed (${late.join(", ")}). Run pack.py first; see README.md.`);
 const debug = process.argv.includes("--debug");
 const js = await build({
   entryPoints: [at("src/main.tsx")], bundle: true, write: false, format: "iife", target: ["chrome109", "safari16.4", "firefox115"], minify: !debug, jsx: "automatic", legalComments: "none",

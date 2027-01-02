@@ -45,6 +45,24 @@ def test_physical_size_in_every_format(client, name):
     assert client.get(f"/api/projects/{pid}/original").content == data
 
 
+@pytest.mark.parametrize("name", ["naskh-manuscript-line.png", "naskh-outline.svg"])
+def test_never_wider_than_needed(client, name):
+    """The needed width falls between two pixels. The work still comes out exactly as wide, for every version."""
+    from app.core import planner
+    from app.main import P
+    pid, a, _ = start(client, name); w = P.get(pid); m = w.an.model; wide = m["width"] / m["ppi"]; full = 0
+    for width in np.linspace(1.05, 1.3, 41) * wide:
+        px = width * m["ppi"]
+        for key in planner.STYLES:
+            plan = planner.plan(m, px - m["width"], key)
+            assert plan["added"] <= px - m["width"] + 1e-6
+            full += plan["added"] > px - m["width"] - 1
+    assert full > 20                                                  # and the space is used, to the last whole pixel
+    for width in (1.11 * wide, 1.2034 * wide):
+        plan = planner.plan(m, width * m["ppi"] - m["width"], "extended")
+        assert w.vec.stitched(plan["state"], width * m["ppi"]).width * w.vec.k == pytest.approx(width * m["ppi"], abs=1e-6)
+
+
 def test_vector_nodes_are_only_moved(client):
     from app.main import P
     pid, a, _ = start(client, "naskh-outline.svg")

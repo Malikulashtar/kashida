@@ -42,6 +42,7 @@ jobs:
           one out/batch "$RUNNER_TEMP/pages" mac/test-pages.pdf; ls -la out/batch; for z in out/batch/*.zip out/batch/*.kashida; do unzip -tq "$z"; done
           one out/again out/batch/*.kashida; ls -la out/again
           for f in out/again/*.svg; do cmp "$f" "out/batch/$(basename "$f")"; done; echo "the same files, byte for byte"
+          grep -q 'width="50in"' out/batch/naskh-outline.svg; echo "40 inches written, 50 needed: exactly 50"
           mkdir -p out/back; cp mac/test6.js out/back/test.js; one out/back
       - name: The Intel half, under Rosetta
         continue-on-error: true

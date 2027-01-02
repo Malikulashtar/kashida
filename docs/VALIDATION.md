@@ -94,6 +94,8 @@ A letter mistaken for an ornament is kept intact but cannot be extended. Some fa
   files into one ZIP 34 seconds.
 * **How far the lines can go.** With 25 % more width asked for, the Extended version reached all of it on 183 of the 259 lines. The other 76 do not have enough places for
   it under the rules; the list shows how much each one reached.
+* **The size is exact.** Up to version 1.2.1 a work could come out up to half a pixel of the reading too wide: 50.01 inches instead of 50. Since 1.3 the space for the
+  Kashidas is rounded down and the canvas has exactly the needed width, also when it falls between two pixels (`backend/tests/test_api.py`, `web/tests/fit.test.ts`).
 * **Work comes back by itself.** A window that was closed without saving, also in the middle of reading, offers its work again, and the batch then gives
   the same files. A batch of 259 lines was kept within a second and came back in 0.6 seconds (Chromium). `mac/test6.js` does it in the Mac app.
 * **Nothing changes by saving.** A batch that is saved, opened again and exported gives the same SVG files to the last byte (`mac/test5.js`, `backend/tests/test_batch.py`).

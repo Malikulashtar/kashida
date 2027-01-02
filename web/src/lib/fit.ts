@@ -16,7 +16,7 @@ export function combine(m: Model, plan: EditState, mine: Mine, need: number, kee
   for (const line of m.lines) {
     const mineHere = [...m.sites, ...m.gaps].filter((x) => x.line === line.id && (x.id in mine.sites || x.id in mine.gaps));
     if (!mineHere.length) continue;
-    let want = Math.max(0, Math.round(need) - mineHere.reduce((t, x) => t + Math.round(sites[x.id] ?? gaps[x.id] ?? 0), 0));
+    let want = Math.max(0, Math.floor(need + 1e-6) - mineHere.reduce((t, x) => t + Math.round(sites[x.id] ?? gaps[x.id] ?? 0), 0));
     let free = [
       ...m.sites.filter((s) => s.line === line.id && !(s.id in mine.sites) && plan.sites[s.id] > 0).map((s) => ({ id: s.id, to: sites, v: plan.sites[s.id], cap: Math.max(plan.sites[s.id], s.limit * m.nib), least: STUB * m.nib })),
       ...m.gaps.filter((g) => g.line === line.id && !(g.id in mine.gaps) && plan.gaps[g.id] > 0).map((g) => ({ id: g.id, to: gaps, v: plan.gaps[g.id], cap: Math.max(plan.gaps[g.id], 1.5 * m.nib), least: 0 })),

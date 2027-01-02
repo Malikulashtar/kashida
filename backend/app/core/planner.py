@@ -41,6 +41,11 @@ STYLES = {
 }
 
 
+def whole(px: float) -> int:
+    """Whole pixels that fit into the needed space. Rounded up, the work would come out wider than it was asked for."""
+    return int(np.floor(px + 1e-6))
+
+
 def _fill(score, cap, need):
     """l_i = cap_i * (1 - lam / score_i)+ with sum = need (or everything at cap)."""
     score, cap = np.asarray(score, float), np.asarray(cap, float)
@@ -102,10 +107,10 @@ def plan_line(line: dict, sites: list[dict], gaps: list[dict], need_px: float, n
     out_g = {g["id"]: int(round(l[len(taken) + i] * nuqta)) for i, g in enumerate(gs)}
     got = sum(out_s.values()) + sum(out_g.values())
     # rounding: give the last pixels to the longest extension with room
-    diff = int(round(need_px)) - got
+    diff = whole(need_px) - got
     if out_s and 0 < abs(diff) <= len(out_s) + len(out_g) + 1:
         k = max(out_s, key=out_s.get); out_s[k] += diff; got += diff
-    return dict(sites=out_s, gaps=out_g, added=got, need=int(round(need_px)))
+    return dict(sites=out_s, gaps=out_g, added=got, need=whole(need_px))
 
 
 def _words(line: dict) -> int:
@@ -133,5 +138,5 @@ def plan(model: dict, need_px: float, key: str) -> dict:
                           kashidas=len(r["sites"])))
     added = min((l["added"] for l in lines), default=0)
     return dict(key=key, label=st.label, note=st.note, state=dict(sites=S, gaps=G, marks={}, sag={}), lines=lines,
-                added=added, need=int(round(need_px)), feasible=all(l["added"] >= l["need"] - 1 for l in lines),
+                added=added, need=whole(need_px), feasible=all(l["added"] >= l["need"] - 1 for l in lines),
                 max_added=int(min((l["capacity"] for l in lines), default=0)))
