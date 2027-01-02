@@ -1,0 +1,4 @@
+ok   scanned PDF opens 
+ok   page 2 
+ok   box to Kashidas 8225 ms 1Conservative | 8.19 in | 3 Kashidas | 50% of the width |  // 2Balanced | 8.95 in | 5 Kashidas | 92% of the width |  // 3Extended | 9.09 in | 7 Kashidas | 100% of the width | 
+ok   places found 13

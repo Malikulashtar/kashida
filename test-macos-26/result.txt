@@ -1,0 +1,14 @@
+ok   browser engine Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)
+ok   sample line, straight to the Kashidas 11774 ms: 1Conservative | 8.04 in | 3 Kashidas | 50% of the width |  // 2Balanced | 8.93 in | 5 Kashidas | 100% of the width |  // 3Extended | 8.93 in | 7 Kashidas | 100% of the width | 
+ok   no vector step 
+ok   a place from the list 
+ok   undo from the menu 
+ok   a stroke of my own choice after 6 clicks
+ok   needed width kept 1Conservative | 8.93 in | 4 Kashidas | 100% of the width |  // 2Balanced | 8.93 in | 6 Kashidas | 100% of the width |  // 3Extended | 8.93 in | 8 Kashidas | 100% of the width | 
+ok   letters 1,668 of 1,668 points of your letters are exactly as they were (100%). Only the opened joins are new.
+ok   save SVG Saved.
+ok   save PDF Saved.
+ok   save PNG Saved.
+ok   save TIFF Saved.
+ok   save JPEG Saved.
+ok   project saved 

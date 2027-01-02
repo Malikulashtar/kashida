@@ -1,0 +1,3 @@
+ok   the last batch is offered Continue the batch “Kashida batch” (9)
+ok   it is there again 9 texts in 514 ms
+ok   the texts stand at the side 9

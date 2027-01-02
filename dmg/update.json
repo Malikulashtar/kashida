@@ -1,0 +1,15 @@
+{
+  "version": "1.3",
+  "file": "Kashida-v1.3.dmg",
+  "size": 26642516,
+  "sha256": "d94970e5b2208bc70e772200ea461cd508a4e48dee10f1eaccfca2af78f462b0",
+  "system": "14.0",
+  "notes": [
+    "A new look and a simpler start, like Huroof: drop your files, say how much wider, press one button.",
+    "Your work comes back by itself: choose Continue the next time you open Kashida.",
+    "In a batch, all texts stand at the side of the one you are working on.",
+    "The list can show only the texts that are not wide enough yet.",
+    "Keys 1, 2 and 3 choose Conservative, Balanced or Extended.",
+    "Every version is under Releases on GitHub, and Kashida updates itself from there."
+  ]
+}

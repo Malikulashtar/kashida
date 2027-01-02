@@ -1,0 +1,5 @@
+127.0.0.1 - - [02/Jan/2027 06:41:25] "GET /latest/download/update.json HTTP/1.1" 200 -
+127.0.0.1 - - [02/Jan/2027 06:41:26] "GET /latest/download/update.json HTTP/1.1" 200 -
+127.0.0.1 - - [02/Jan/2027 06:41:27] "GET /download/v1.3/Kashida-v1.3.dmg HTTP/1.1" 200 -
+127.0.0.1 - - [02/Jan/2027 06:41:35] "GET /latest/download/update.json HTTP/1.1" 200 -
+127.0.0.1 - - [02/Jan/2027 06:41:37] "GET /download/v1.3/Kashida-v1.3.dmg HTTP/1.1" 200 -

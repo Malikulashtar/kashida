@@ -1,0 +1,7 @@
+ok   batch from Finder 9 texts in 49 s with 4 processors: naskh-outline: 50.00 in 5 Kashidas  // naskh-manuscript-line-2: 8.19 in 3 Kashidas77% of the width  // naskh-manuscript-line: 8.93 in 5 Kashidas  // test-pages page 1 line 1: 8.63 in 5 Kashidas  // test-pages page 1 line 2: 7.96 in 3 Kashidas74% of the width  // test-pages page 1 line 3: 8.63 in 5 Kashidas  // test-pages page 2 line 1: 7.91 in 3 Kashidas70% of the width  // test-pages page 2 line 2: 8.64 in 5 Kashidas  // test-pages page 2 line 3: 8.15 in 3 Kashidas84% of the width 
+ok   another version for all naskh-outline: 50.00 in 6 Kashidas 
+ok   own Kashida in one of them 
+ok   the list knows of it 
+ok   everything into a folder 9 files are in “batch”.
+ok   everything in one ZIP 9 files are in “Kashida batch.zip”.
+ok   batch saved Batch saved. Open it here again to carry on.Close

@@ -1,0 +1,4 @@
+ok   batch opened again 9 texts
+ok   nothing to save yet 
+ok   exported without reading the pages again 16567 ms 9 files are in “again”.
+ok   saved in its own place Batch saved. Open it here again to carry on.Close

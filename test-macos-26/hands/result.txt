@@ -1,0 +1,11 @@
+ok   starts 
+ok   opened with the Open window, saved with the Save window 
+ok   a Kashida added with the mouse 
+ok   several changes in a row, then ⌘S: all of them are in the file 61, 66, 86
+ok   exported an SVG with the Save window /Users/runner/Kashida test/line 8.93x1.54in.svg
+ok   asks before quitting with unsaved work 
+ok   Cancel keeps it open 
+ok   saves and quits 
+ok   with the last change, in the file it came from 
+ok   a batch of two files, saved with the Save window /Users/runner/Kashida test/Kashida batch.kashida
+ok   nothing to ask when everything is saved 

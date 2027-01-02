@@ -1,0 +1,10 @@
+ok   asks 
+ok   a disk image that is not the announced one is refused 
+ok   and changes nothing still 1.1.9
+ok   quits 
+ok   downloads and prepares the new version 
+ok   waits until it may restart 
+ok   the new version is installed 1.3
+ok   and running 
+ok   whole and signed 
+ok   nothing left behind 
