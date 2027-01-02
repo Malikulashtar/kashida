@@ -125,7 +125,7 @@ export function Pane({ a, spec, targetPx, targetH, view, setView, show, pick, se
             if (s.locked || !on && (s.extra && L <= 0 || !show.joins && L <= 0 || !show.joins && !show.highlight)) return null;
             const len = orig ? 0 : L, xr = siteX(s, s.zone.right), xl = endX(s, L), low = Math.max(...s.zone.bot);
             const x = len > 0 ? (xr + xl) / 2 : siteX(s), y = low + 1.7 * m.nib;
-            const c = L > 0 || s.extra ? "var(--lapis)" : weak ? "#8d8a84" : "var(--lapis)";
+            const c = L > 0 || s.extra ? "var(--lapis)" : weak ? "#7d8f8a" : "var(--lapis)";
             const r = (L > 0 ? (on ? 7 : 5.5) : weak ? 5 : 6.5) * u, end = (s.zone.top.at(-1)! + s.zone.bot.at(-1)!) / 2, start = (s.zone.top[0] + s.zone.bot[0]) / 2;
             return (
               <g key={s.id}>

@@ -8,9 +8,10 @@ try {
   const t = Date.now(); await until("the list", () => $(".brow")); await done(); const n = rows().length;
   T("batch from Finder", n >= 4 && !rows().some((r) => /damaged|wrong|cannot/.test(r)), `${n} texts in ${Math.round((Date.now() - t) / 1000)} s with ${navigator.hardwareConcurrency} processors: ${rows().join(" // ")}`);
   $$(".choices button")[2].click(); await done(); T("another version for all", window.kashida.batch.snap.common.version === "extended", rows()[0]);
-  $$(".brow")[0].click(); await until("the first text", () => $(".plan") && !$(".spin")); $(".list .plus").closest("button").click(); await wait(300); T("own Kashida in one of them", !!$(".pick")); window.kashida.run("batch"); await until("back", () => $(".brow")); T("the list knows of it", /Own Kashidas/.test($(".brow").innerText));
+  $$(".brow")[0].click(); await until("the first text", () => $(".plan") && !$(".spin")); $$(".sidetabs button").find((b) => /Kashidas/.test(b.innerText)).click(); await wait(200); $(".list .plus").closest("button").click(); await wait(300); T("own Kashida in one of them", !!$(".pick")); window.kashida.run("batch"); await until("back", () => $(".brow")); T("the list knows of it", /Own Kashidas/.test($(".brow").innerText));
   window.kashida.run("export"); await until("dialog", () => $("dialog[open]")); press("Choose the folder"); await until("export", () => $("dialog[open] .note")); T("everything into a folder", new RegExp(`^${n} files are in`).test($("dialog[open] .note").innerText), $("dialog[open] .note").innerText);
   press("PDF"); press("In one ZIP file"); await wait(200); press("Save ZIP file"); await until("zip", () => /zip”|Not|Stopped/.test($("dialog[open] .note")?.innerText ?? "")); T("everything in one ZIP", /^\d+ files are in “.*zip”/.test($("dialog[open] .note").innerText), $("dialog[open] .note").innerText); press("Close"); await wait(200);
   window.kashida.run("save"); await until("saved", () => /Batch saved/.test($(".toast")?.innerText ?? "") || $(".toast:not(.calm)")); T("batch saved", /Batch saved/.test($(".toast").innerText) && !window.kashida.batch.snap.changed, $(".toast").innerText);
+  await wait(200); await window.kashida.flush();
 } catch (e) { T("run", false, String(e?.message ?? e)); }
 return out.join("\n");

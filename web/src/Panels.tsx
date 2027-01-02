@@ -16,24 +16,23 @@ function Late({ id, label, say, value, onDone, ...p }: { id: string; label: stri
 }
 export const Switch = ({ id, on, set, children }: { id: string; on: boolean; set: (b: boolean) => void; children: React.ReactNode }) => <label className="switch"><span>{children}</span><input id={id} type="checkbox" role="switch" checked={on} onChange={(e) => set(e.target.checked)} /></label>;
 
-export function TextPanel({ meta, draft, src, model, busy, targetH, setTargetH, keep, setKeep, onTarget, onSize, onStudy, onStraighten, onCrop, show, setShow }: {
+export function TextPanel({ meta, draft, src, model, busy, targetH, setTargetH, keep, setKeep, onWritten, onStudy, onStraighten, onCrop, show, setShow }: {
   meta: Meta; draft: Settings; src: string; model: Model | null; busy: boolean; targetH: number; setTargetH: (h: number) => void; keep: boolean; setKeep: (b: boolean) => void;
-  onTarget: (w: number) => void; onSize: (written: number, needed: number) => void; onStudy: (s: Settings) => void; onStraighten: (d: number) => void; onCrop: () => void; show: Show; setShow: (f: (s: Show) => Show) => void;
+  onWritten: (w: number) => void; onStudy: (s: Settings) => void; onStraighten: (d: number) => void; onCrop: () => void; show: Show; setShow: (f: (s: Show) => Show) => void;
 }) {
   const ratio = model ? model.height / model.width : 0.2, h = draft.width_in * ratio, p = draft.preprocess, t = draft.trace, scan = model?.traced;
   const [text, setText] = useState(draft.text); useEffect(() => setText(draft.text), [draft.text]);
-  const size = (w: number) => onSize(w, Math.max(w, Math.round(draft.target_width_in * (w / draft.width_in) * 100) / 100)), flip = (k: keyof Show) => () => setShow((s) => ({ ...s, [k]: !s[k] }));
+  const flip = (k: keyof Show) => () => setShow((s) => ({ ...s, [k]: !s[k] }));
   const pre = (k: Partial<Preprocess>) => onStudy({ ...draft, preprocess: { ...p, ...k } }), tr = (k: Partial<Tracing>) => onStudy({ ...draft, trace: { ...t, ...k } });
   return (
-    <aside className="side l" aria-label="Text and size">
+    <div className="tab" role="tabpanel" aria-label="Settings">
       <section className="block"><h2>Your text</h2>
         {src && <img className="thumb" src={src} alt="The chosen part of your original" />}
         <p className="soft clip" title={meta.name}>{meta.name}{meta.pages.length > 1 ? `, page ${draft.page + 1}` : ""}</p>
         <button className="btn" disabled={busy} onClick={onCrop}>Choose other text</button>
       </section>
-      <section className="block"><h2>Size</h2>
-        <div className="two"><Num id="w0" label="Written width" unit="in" value={draft.width_in} onCommit={size} /><Num id="h0" label="Written height" unit="in" value={h} onCommit={(v) => size(v / ratio)} />
-          <Num id="w1" label="Needed width" unit="in" value={draft.target_width_in} min={draft.width_in} onCommit={onTarget} /><Num id="h1" label="Canvas height" unit="in" value={Math.max(targetH, h)} min={h - 1e-6} onCommit={setTargetH} /></div>
+      <section className="block"><h2>Height and width</h2>
+        <div className="two"><Num id="h0" label="Written height" unit="in" value={h} onCommit={(v) => onWritten(v / ratio)} /><Num id="h1" label="Canvas height" unit="in" value={Math.max(targetH, h)} min={h - 1e-6} onCommit={setTargetH} /></div>
         <Switch id="keep" on={keep} set={setKeep}>Keep the needed width</Switch>
         <p className="soft">{keep ? "When you add or change a Kashida, the app's own ones give or take the space. Yours stay as you set them." : "Every change makes the writing wider or narrower."}</p>
         {model && Math.abs(model.tilt) >= 0.7 && <div className="note info"><span>The line seems to tilt by about {Math.abs(model.tilt).toFixed(1)}°.</span><button className="link" disabled={busy} onClick={() => onStraighten(model.tilt)}>Straighten it</button></div>}
@@ -60,6 +59,6 @@ export function TextPanel({ meta, draft, src, model, busy, targetH, setTargetH, 
           <Switch id="gaps" on={t.close_gaps} set={(b) => tr({ close_gaps: b })}>Fill streaks of a dry pen</Switch>
         </>}
       </details>
-    </aside>
+    </div>
   );
 }

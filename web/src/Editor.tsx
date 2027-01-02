@@ -7,13 +7,14 @@ import { combine, NOTHING, type Mine } from "@/lib/fit";
 import { useHistory } from "@/lib/history";
 import { compute, place } from "@/lib/layout";
 import type { Area, EditState, Model, Settings } from "@/lib/types";
+import { Bar, Tabs } from "./Bar";
 import { carry, copyArtwork, isLine, openSource, readProject, resize, settingsFor, widthOf, writeProject, type Saved } from "./desk";
 import { front, type Source, type Work } from "./engine";
 import Export from "./Export";
 import { kindOf, native, saveFile, stem, type Given } from "./files";
 import { I } from "./icons";
-import { TextPanel } from "./Panels";
-import Stop from "./Stop";
+import { keepOne } from "@/lib/keep";
+import { Num, TextPanel } from "./Panels";
 
 /** What can be undone: which version is shown, and everything set by hand. */
 type Doc = { key: string; mine: Mine };
@@ -25,15 +26,18 @@ const without = (d: Record<string, number>, id: string) => Object.fromEntries(Ob
 
 export type Change = { settings: Settings; work: Work; key: string; mine: Mine; keep: boolean; targetH: number; edited: unknown };
 export type Status = { has: boolean; open: boolean; dirty: boolean; busy: boolean; undo: boolean; redo: boolean; name: string; label: string | null; at?: number };
-export type Handle = { open: (f: Given) => Promise<string | null>; run: (what: string) => void; save: (as?: boolean) => Promise<boolean>; picked: () => boolean; take: () => Saved | null };
+export type Handle = { open: (f: Given, percent?: number) => Promise<string | null>; resume: (p: Saved, dirty: boolean) => Promise<string | null>; run: (what: string) => void; save: (as?: boolean) => Promise<boolean>; picked: () => boolean; take: () => Saved | null };
 type Props = {
-  shown: boolean; lead: ReactNode;                                  // what stands at the left of the bar
+  shown: boolean; onHome: () => void; menu: ReactNode; onStatus: (s: Status) => void;
   from?: Saved & { work: Work | null; old?: boolean };              // a text of a batch, opened on its own
-  onChange?: (c: Change) => void; extra?: ReactNode; onStatus: (s: Status) => void;
+  title?: string; turn?: ReactNode; extra?: ReactNode; texts?: { list: ReactNode; count: string };
+  onChange?: (c: Change) => void; onSaveAll?: () => void;
 };
+type Tab = "texts" | "kashidas" | "more";
+let lastTab: Tab = "texts";                                         // stays the same from one text of a batch to the next
 
 /** One artwork on screen: its text, its Kashidas, and everything that can be set for it. */
-export default forwardRef<Handle, Props>(function Editor({ shown, lead, from, onChange, extra, onStatus }, ref) {
+export default forwardRef<Handle, Props>(function Editor({ shown, onHome, menu, from, title, turn, extra, texts, onChange, onSaveAll, onStatus }, ref) {
   const [source, setSource] = useState<Source | null>(null), [draft, setDraft] = useState<Settings | null>(null), [work, setWork] = useState<Work | null>(null), [src, setSrc] = useState(""), an = work?.an ?? null, meta = source?.meta ?? null;
   const [busy, setBusy] = useState<string | null>(null), [error, setError] = useState<string | null>(null), [tip, setTip] = useState<string | null>(null), [note, setNote] = useState("");
   const [cropping, setCropping] = useState(false), [pageSrc, setPageSrc] = useState("");
@@ -42,6 +46,8 @@ export default forwardRef<Handle, Props>(function Editor({ shown, lead, from, on
   const [view, setView] = useState<View>({ k: 0.2, x: 0, y: 0 }), [pane, setPane] = useState({ w: 0, h: 0 }), [targetH, setTargetH] = useState(0), [exporting, setExporting] = useState(false);
   const [drag, setDrag] = useState<{ id: string; base: EditState; px: number } | null>(null);      // a handle that is being pulled: nothing else moves until it is let go
   const edited = useRef<unknown>(null), at = useRef<number | undefined>(undefined), moved = useRef(false), kept = useRef<Settings | null>(null);
+  const [tab, setTab] = useState<Tab>(texts ? lastTab : "kashidas"), tabTo = (t: Tab) => { if (texts) lastTab = t; setTab(t); };
+  useEffect(() => { if (pick) tabTo("kashidas"); }, [pick]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!tip) return; const t = setTimeout(() => setTip(null), 7000); return () => clearTimeout(t); }, [tip]);
 
   const guard = useCallback(async (label: string, f: () => Promise<void>) => { setBusy(label); setError(null); setTip(null); try { await f(); } catch (e) { setError((e as Error).message); } finally { setBusy(null); } }, []);
@@ -50,13 +56,13 @@ export default forwardRef<Handle, Props>(function Editor({ shown, lead, from, on
   // ------------------------------------------------------------------ opening
   const begin = (s: Source) => { source?.pdf?.close(); edited.current = null; kept.current = null; at.current = undefined; setSource(s); setPageSrc(""); setWork(null); setPick(null); setTargetH(0); setCropping(false); H.reset(START); setNote(""); setSaved(""); };
   /** Null when it is open; otherwise what went wrong, and the artwork that was here stays. */
-  const openFile = async (f: Given): Promise<string | null> => {
+  const openFile = async (f: Given, percent = 25): Promise<string | null> => {
     let bad: string | null = "";
     await guard("Opening the file…", async () => {
       try {
         const name = f.name || "artwork";
         if ((await kindOf(f, name)) === "project") { const p = await readProject(f); await front.about(p.source); begin(p.source); bad = null; at.current = f.at; return await restore({ ...p, work: null }); }
-        const s = await openSource(f, name), m = await front.about(s), t = settingsFor(m);
+        const s = await openSource(f, name), m = await front.about(s), was = settingsFor(m), t = { ...was, target_width_in: Math.round(was.width_in * (100 + percent)) / 100 };
         begin(s); setDraft(t); bad = null;
         const choose = async () => { setCropping(true); setPageSrc(await picture(s, { page: 0, max: 1800 })); };
         if (m.pages.length > 1 || !isLine(m.pages[0])) return await choose();
@@ -64,6 +70,13 @@ export default forwardRef<Handle, Props>(function Editor({ shown, lead, from, on
         try { await read(s, t, null, true); } catch (e) { await choose(); throw e; }
       } catch (e) { if (bad !== null) bad = (e as Error).message; throw e; }
     });
+    if (bad !== null) setError(null);
+    return bad;
+  };
+  /** The artwork that was open last time, as it was left. */
+  const resume = async (p: Saved, unsaved: boolean): Promise<string | null> => {
+    let bad: string | null = null;
+    await guard("Opening your work…", async () => { try { await front.about(p.source); begin(p.source); await restore({ ...p, work: null }); if (unsaved) { setMark(false); setSaved("-"); } } catch (e) { bad = (e as Error).message; throw e; } });
     if (bad !== null) setError(null);
     return bad;
   };
@@ -131,7 +144,7 @@ export default forwardRef<Handle, Props>(function Editor({ shown, lead, from, on
   const onLength = useCallback((id: string, px: number, end: boolean) => { if (end) { setDrag(null); setSite(id, px); H.seal(); } else setDrag((d) => ({ id, base: d?.id === id ? d.base : live.current, px: Math.round(px) })); }, [setSite, H.seal]);
   const giveBack = (id: string) => change((x) => ({ ...x, sites: without(x.sites, id), gaps: without(x.gaps, id), sag: without(x.sag, id) }));
   const onSize2 = (width: number, target: number) => guard("Sharing out the space…", async () => { const w = await resize(front, source!, work!, width, target); setDraft(w.settings); setWork(w); });
-  const onTarget = (w: number) => onSize2(draft!.width_in, w);
+  const onTarget = (w: number) => onSize2(draft!.width_in, w), onWritten = (w: number) => onSize2(w, Math.max(w, Math.round(draft!.target_width_in * (w / draft!.width_in) * 100) / 100));
 
   // ------------------------------------------------------------------ unsaved work
   const stamp = JSON.stringify([draft, H.value, targetH, keep]), [saved, setSaved] = useState(""), [mark, setMark] = useState(false), dirty = !!an && saved !== "" && saved !== stamp;
@@ -139,6 +152,8 @@ export default forwardRef<Handle, Props>(function Editor({ shown, lead, from, on
   const now = { has: !!an && !cropping, open: !!source && (!!an || cropping), dirty: !from && dirty, busy: !!busy, undo: H.canUndo, redo: H.canRedo, name: source?.name ?? "", label: busy, at: at.current };
   useEffect(() => onStatus(now), [JSON.stringify(now)]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (from && work && draft && saved !== "" && !busy && !cropping) onChange?.({ settings: work.settings, work, key, mine, keep, targetH, edited: edited.current }); }, [work, key, mine, keep, targetH, busy]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => { const p = all(); if (!from && p && an && !busy && !cropping && saved !== "" && p.source.name !== "Sample line.png") keepOne(p, dirty); }, [stamp, saved, work, busy, cropping]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ------------------------------------------------------------------ view and keys
   const fit = useCallback(() => { if (!pane.w || !m) return; const h = Math.max(m.height, targetH * m.ppi), k = Math.min((pane.w - 56) / W, (pane.h - 66) / h); setView({ k, x: -(pane.w - W * k) / 2, y: 6 }); moved.current = false; }, [pane, m, W, targetH]);
@@ -151,15 +166,15 @@ export default forwardRef<Handle, Props>(function Editor({ shown, lead, from, on
   const run = (what: string) => {
     if (busy) return; if (what === "undo") undo(); if (what === "redo") redo();
     if (!an || cropping) return;
-    if (what === "save" || what === "saveone") saveProject(); if (what === "saveas") saveProject(true); if (what === "export") setExporting(true); if (what === "copy") copy(); if (what === "fit") fit(); if (what === "in") zoom(1.3); if (what === "out") zoom(1 / 1.3);
+    if (what === "recrop") recrop(); if (what === "save" || what === "saveone") saveProject(); if (what === "saveas") saveProject(true); if (what === "export") setExporting(true); if (what === "copy") copy(); if (what === "fit") fit(); if (what === "in") zoom(1.3); if (what === "out") zoom(1 / 1.3);
   };
-  useImperativeHandle(ref, () => ({ open: openFile, run, save: saveProject, picked: () => !!pick, take: all }));
+  useImperativeHandle(ref, () => ({ open: openFile, resume, run, save: saveProject, picked: () => !!pick, take: all }));
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).closest("textarea,select,input:not([type=range]):not([type=checkbox])") || exporting || !shown || document.querySelector("dialog[open]")) return;
       const cmd = e.metaKey || e.ctrlKey;
       if (cmd || !m || cropping) return;
-      if (e.key === "Escape") setPick(null); if (e.key === "0") fit(); if (e.key === "+" || e.key === "=") zoom(1.3); if (e.key === "-") zoom(1 / 1.3);
+      if (e.key === "Escape") setPick(null); if (e.key === "0") fit(); if (an && "123".includes(e.key) && an.plans[+e.key - 1]) H.set((d) => ({ ...d, key: an.plans[+e.key - 1].key })); if (e.key === "+" || e.key === "=") zoom(1.3); if (e.key === "-") zoom(1 / 1.3);
       if (pick?.type !== "site" || (e.target as HTMLElement).matches("input")) return;
       const q = (e.shiftKey ? 1 : 0.25) * m.nib, L = state.sites[pick.id] ?? 0;
       if (e.key === "ArrowLeft") { e.preventDefault(); setSite(pick.id, L + q, `key-${pick.id}`); } if (e.key === "ArrowRight") { e.preventDefault(); setSite(pick.id, L - q, `key-${pick.id}`); }
@@ -168,39 +183,47 @@ export default forwardRef<Handle, Props>(function Editor({ shown, lead, from, on
     window.addEventListener("keydown", on); return () => window.removeEventListener("keydown", on);
   });
   if (!shown) return null;
-  if (!meta || !draft || !an && !cropping) return <div className="app at-crop"><header className="top">{lead}</header><main className="whole"><p className="wait">{error ?? busy ?? "Opening…"}</p></main><footer className="foot" role="status"><span className={busy ? "spin" : ""}>{busy}</span><Stop on={!!busy} /></footer></div>;
+  if (!meta || !draft || !an && !cropping) return <div className="app at-crop"><Bar onHome={onHome} say={busy} busy={!!busy}>{menu}</Bar><main className="whole"><p className="wait">{error ?? busy ?? "Opening…"}</p></main></div>;
 
   // ------------------------------------------------------------------ screen
   const before: PaneSpec = { kind: "original", title: "Before", state, editable: true }, after: PaneSpec = { kind: "adjusted", title: `After, ${plan?.label ?? ""}`, state, editable: true };
   const panes: PaneSpec[] = !an ? [] : mode === "overlay" ? [{ ...after, kind: "overlay", title: "Overlay" }] : mode === "adjusted" ? [after] : mode === "three" ? an.plans.map((p) => ({ kind: "adjusted", title: p.label, state: p.key === key ? state : states[p.key], editable: p.key === key })) : [before, after];
   const grid = mode === "side" ? { gridTemplateColumns: "1fr 1fr" } : { gridTemplateRows: `repeat(${panes.length || 1}, minmax(0, 1fr))` };
   const hint = pick?.type === "site" ? "Drag the white handle to change the length, or use the arrow keys. Delete removes it." : "Click any stroke, or a +, to add a Kashida there. Click a gold dot to change one.";
+  const used = Object.values(state.sites).filter((v) => v > 0).length, short = needPx - added > 1.5;
   return (
     <div className={`app ${cropping ? "at-crop" : ""}`}>
-      <header className="top">
-        {lead}
-        <span className="grow" />
-        <div className="row"><button className="btn icon" aria-label="Undo" title="Undo (Ctrl or ⌘ Z)" disabled={!H.canUndo || !!busy} onClick={undo}>{I.undo}</button><button className="btn icon" aria-label="Redo" title="Redo (Shift and Ctrl or ⌘ Z)" disabled={!H.canRedo || !!busy} onClick={redo}>{I.redo}</button></div>
-        {extra}
-        {!from && <button className="btn" disabled={!an || cropping || !!busy} title="Ctrl or ⌘ S" onClick={() => saveProject()}>Save project</button>}
-        <button className="btn main" disabled={!an || cropping || !!busy} title="Ctrl or ⌘ E" onClick={() => setExporting(true)}>{from ? "Export this one" : "Export"}</button>
-      </header>
+      <Bar onHome={onHome} say={busy ?? (cropping ? "Drag a box around the text you want to widen." : note || hint)} busy={!!busy}>
+        {menu}
+        {!cropping && <>
+          <div className="row"><button className="btn icon" aria-label="Undo" title="Undo (Ctrl or ⌘ Z)" disabled={!H.canUndo || !!busy} onClick={undo}>{I.undo}</button><button className="btn icon" aria-label="Redo" title="Redo (Shift and Ctrl or ⌘ Z)" disabled={!H.canRedo || !!busy} onClick={redo}>{I.redo}</button></div>
+          <button className="btn" disabled={!an || !!busy} title="Ctrl or ⌘ S" onClick={() => (onSaveAll ? onSaveAll() : saveProject())}>{from ? "Save batch" : "Save"}</button>
+          <button className="btn main" disabled={!an || !!busy} title="Ctrl or ⌘ E" onClick={() => setExporting(true)}>{from ? "Export this one…" : "Export…"}</button></>}
+      </Bar>
 
       {cropping ? <main className="whole">{!pageSrc ? <p className="wait">Opening the page…</p> : <Crop src={pageSrc} area={draft.area} multi={meta.pages.length > 1} page={draft.page} pages={meta.pages.length} busy={!!busy} onPage={turnPage} onArea={(a) => choose({ area: a })} onDone={usePart} onBack={an && kept.current ? () => { setDraft(kept.current); setCropping(false); } : undefined} />}</main> : an && m && plan && <>
-        <TextPanel meta={meta} draft={draft} src={src} model={m} busy={!!busy} targetH={targetH} setTargetH={setTargetH} keep={keep} setKeep={setKeep} onTarget={onTarget} onSize={onSize2} onStudy={study} onStraighten={straighten} onCrop={recrop} show={show} setShow={setShow} />
         <main className="stage">
+          <div className="head">
+            <div className="title"><h2 className="clip" title={title ?? meta.name}>{title ?? stem(meta.name)}</h2><p className="soft num">{short ? `${((m.width + added) / m.ppi).toFixed(2)} of ${target.toFixed(2)} in reached` : `${used} ${used === 1 ? "Kashida" : "Kashidas"}, the full width is reached`}</p></div>
+            {turn}{extra}
+            <div className="sizes"><Num id="w0" label="Written width" unit="in" value={draft.width_in} onCommit={onWritten} /><span aria-hidden>→</span><Num id="w1" label="Needed width" unit="in" value={draft.target_width_in} min={draft.width_in} onCommit={onTarget} /></div>
+          </div>
           <div className="views"><div className="seg" role="group" aria-label="View">{MODES.map(([k, t]) => <button key={k} aria-pressed={mode === k} onClick={() => setMode(k)}>{t}</button>)}</div>
             <div className="row zoom"><button className="btn icon" aria-label="Zoom out" onClick={() => zoom(1 / 1.3)}>−</button><button className="btn plain num" title="Fit the artwork in the window (0)" onClick={fit}>{Math.round(100 * view.k)} %</button><button className="btn icon" aria-label="Zoom in" onClick={() => zoom(1.3)}>+</button></div></div>
           <div className="panes" style={grid}>{panes.map((p, i) => <Pane key={p.kind + p.title + i} a={an} spec={p} targetPx={targetPx} targetH={Math.max(m.height, targetH * m.ppi)} view={view} setView={moveView} show={show} pick={pick} setPick={setPick} opacity={opacity} previewUrl={src} onPlace={onPlace} onOpen={open} onLength={onLength} onSize={i === 0 ? onSize : undefined} />)}</div>
           {mode === "overlay" && <label className="balance"><span>Before</span><input type="range" aria-label="Overlay balance" min={0} max={1} step={0.02} value={opacity} onChange={(e) => setOpacity(+e.target.value)} /><span>After</span></label>}
-          <div className="plans">{an.plans.map((p) => { const st = states[p.key], l = compute(m, st), got = Math.min(...m.lines.map((q) => l.added[q.id])), n = Object.values(st.sites).filter((q) => q > 0).length, w = place(m, l, targetPx).W;
-            return <button key={p.key} className="plan" aria-pressed={p.key === key} title={p.note} onClick={() => H.set((d) => ({ ...d, key: p.key }))}><span className="row"><b>{p.label}</b><span className="num soft">{((Math.abs(needPx - got) < 1.5 ? targetPx : m.width + got) / m.ppi).toFixed(2)} in</span></span><svg viewBox={`${-w} 0 ${w} ${m.height}`} aria-hidden><Artwork a={an} state={st} targetPx={targetPx} highlight /></svg><span className="row soft"><span>{n} {n === 1 ? "Kashida" : "Kashidas"}</span><span className="num">{needPx > 0 ? `${Math.round((100 * got) / needPx)}% of the width` : "No extra width"}</span></span></button>; })}</div>
+          <div className="plans">{an.plans.map((p, no) => { const st = states[p.key], l = compute(m, st), got = Math.min(...m.lines.map((q) => l.added[q.id])), n = Object.values(st.sites).filter((q) => q > 0).length, w = place(m, l, targetPx).W;
+            return <button key={p.key} className="plan" aria-pressed={p.key === key} title={`${p.note} (key ${no + 1})`} onClick={() => H.set((d) => ({ ...d, key: p.key }))}><span className="row"><b><i className="num">{no + 1}</i>{p.label}</b><span className="num soft">{((Math.abs(needPx - got) < 1.5 ? targetPx : m.width + got) / m.ppi).toFixed(2)} in</span></span><svg viewBox={`${-w} 0 ${w} ${m.height}`} aria-hidden><Artwork a={an} state={st} targetPx={targetPx} highlight /></svg><span className="row soft"><span>{n} {n === 1 ? "Kashida" : "Kashidas"}</span><span className="num">{needPx > 0 ? `${Math.round((100 * got) / needPx)}% of the width` : "No extra width"}</span></span></button>; })}</div>
         </main>
-        <Inspector model={m} plan={plan} state={state} mine={mine} added={added} needPx={needPx} pick={pick} setPick={setPick} onOpen={open} seal={H.seal} onSite={setSite} onSuggested={giveBack}
+        <aside className="side" aria-label="Kashidas and settings">
+          <Tabs<Tab> label="What the side shows" now={tab} set={tabTo} all={[...(texts ? [["texts", "Texts", texts.count] as [Tab, string, string]] : []), ["kashidas", "Kashidas", `${used} in use`], ["more", "Settings", `${Math.max(targetH, m.height_in).toFixed(2)} in high`]]} />
+          {tab === "texts" && texts?.list}
+          {tab === "kashidas" && <Inspector model={m} plan={plan} state={state} mine={mine} added={added} needPx={needPx} pick={pick} setPick={setPick} onOpen={open} seal={H.seal} onSite={setSite} onSuggested={giveBack}
           onGap={(id, px) => change((x) => ({ ...x, gaps: { ...x.gaps, [id]: px } }), `gap-${id}`)} onMark={(id, px) => change((x) => ({ ...x, marks: px == null ? without(x.marks, id) : { ...x.marks, [id]: px } }), `mark-${id}`)} onSag={(id, v) => change((x) => ({ ...x, sag: { ...x.sag, [id]: v } }), `sag-${id}`)}
-          onClear={() => { change(() => NOTHING); setPick(null); }} onExtended={() => H.set((d) => ({ ...d, key: "extended" }))} onUseWidth={(w) => onTarget(Math.round(w * 100) / 100)} onGapKind={(id, k) => study({ ...draft, gap_kinds: { ...draft.gap_kinds, [id]: k } })} />
+          onClear={() => { change(() => NOTHING); setPick(null); }} onExtended={() => H.set((d) => ({ ...d, key: "extended" }))} onUseWidth={(w) => onTarget(Math.round(w * 100) / 100)} onGapKind={(id, k) => study({ ...draft, gap_kinds: { ...draft.gap_kinds, [id]: k } })} />}
+          {tab === "more" && <TextPanel meta={meta} draft={draft} src={src} model={m} busy={!!busy} targetH={targetH} setTargetH={setTargetH} keep={keep} setKeep={setKeep} onWritten={onWritten} onStudy={study} onStraighten={straighten} onCrop={recrop} show={show} setShow={setShow} />}
+        </aside>
       </>}
-      <footer className="foot" role="status"><span className={busy ? "spin" : ""}>{busy ?? (cropping ? "Drag a box around one or a few lines." : note || hint)}</span><Stop on={!!busy} /></footer>
       {busy && <div className="veil" aria-hidden />}
       {error && <div role="alert" className="toast">{error}<button className="link" onClick={() => setError(null)}>Close</button></div>}
       {tip && !error && <div role="status" className="toast calm">{tip}<button className="link" onClick={() => setTip(null)}>Close</button></div>}

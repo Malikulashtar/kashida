@@ -28,7 +28,7 @@ export default function Inspector({ model: m, plan, state, mine, added, needPx, 
   const Label = ({ name, value }: { name: string; value: string }) => <span className="row"><span>{name}</span><span className="num">{value}</span></span>;
 
   return (
-    <aside className="side r" aria-label="Kashidas">
+    <div className="tab" role="tabpanel" aria-label="Kashidas">
       {site && <section className="block" aria-live="polite">
         <header><h2 className="pick"><span><Pair s={site} /></span>{site.extra ? "Your own place" : L > 0 ? "Kashida" : "Possible Kashida"}</h2><button className="link" onClick={() => setPick(null)}>Done</button></header>
         <label className="field"><Label name="Length" value={`${nq(L)} nuqtas, ${inch(L)} in`} />
@@ -40,7 +40,7 @@ export default function Inspector({ model: m, plan, state, mine, added, needPx, 
           {!site.extra && site.id in mine.sites && <button className="btn small" onClick={() => onSuggested(site.id)}>Let the app decide</button>}
         </div>
         {!site.extra && <><dl className="kv"><dt>Naskh rule</dt><dd><span className={`dot ${site.level}`} />{LEVEL[site.level]}</dd><dt>Advised limit</dt><dd className="num">{site.limit.toFixed(1)} nuqtas</dd></dl>
-          {site.uncertain && <div className="note info">The letters here are hard to tell apart by shape. Check this one yourself, or type the text on the left.</div>}
+          {site.uncertain && <div className="note info">The letters here are hard to tell apart by shape. Check this one yourself, or type the text under “Settings”.</div>}
           <ul className="why">{site.reasons.map((r, i) => <li key={i} className={r.ok ? "ok" : ""}>{r.text}{SRC[r.source] && <span className="soft"> {SRC[r.source]}.</span>}</li>)}</ul></>}
       </section>}
 
@@ -81,6 +81,6 @@ export default function Inspector({ model: m, plan, state, mine, added, needPx, 
         <h2>Other places found</h2>
         <ul className="list">{free.map((s) => <li key={s.id}><button className="item" aria-label={`Add a Kashida at ${s.right.ar} ${s.left.ar}`} onClick={() => onOpen(s.id)}><Pair s={s} /><span><span className={`dot ${s.level}`} />{LEVEL[s.level]}</span><span className="plus" aria-hidden>+</span></button></li>)}</ul>
       </section>}
-    </aside>
+    </div>
   );
 }

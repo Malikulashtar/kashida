@@ -21,4 +21,4 @@ From then on Kashida keeps itself up to date: when there is a new
 version it asks you, and installs it by itself.
 
 Needs macOS 14 or later. Your artwork stays on your Mac: Kashida does
-not send it anywhere.
+not send it anywhere. It only looks on GitHub for a newer version.

@@ -26,6 +26,8 @@ export const COMMON: Choice = { version: "balanced", mode: "percent", percent: 2
 const EMPTY: Snap = { items: [], common: COMMON, split: true, running: false, busy: null, name: "", changed: false, left: null, out: null, gone: null, problem: null, note: null };
 const two = (v: number) => Math.round(v * 100) / 100, near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
 export const touched = (i: Item) => !!i.edited || Object.values(i.mine).some((d) => Object.keys(d).length > 0);
+/** Which texts the list shows. */
+export type Only = "all" | "short" | "mine" | "failed";
 export const pageOf = (i: Item) => `${i.source.id}:${i.page}`;
 const pages = (s: Source) => s.pdf?.pages.length ?? s.meta?.pages.length ?? 1;
 const pad = (n: number, of: number) => String(n).padStart(String(of).length, "0");
@@ -68,6 +70,8 @@ export class Batch {
     const was = m.get(key); if (was && was.mine === i.mine && was.keep === i.keep) return was.r;
     const r = outcome(w, key, i.mine, i.keep); m.set(key, { mine: i.mine, keep: i.keep, r }); return r;
   }
+  /** Whether it belongs to what the list shows now. `short`: it does not reach the width that was asked for. */
+  passes(i: Item, only: Only) { if (only === "short") { const r = i.state === "ready" ? this.result(i) : null; return !!r && r.share < 0.985; } return only === "all" || (only === "mine" ? touched(i) || !!i.own : i.state === "failed"); }
   stale(i: Item, widest = this.widest()) { if (!i.work) return false; const [a, b] = this.size(i, widest), s = i.work.settings; return !near(a, s.width_in) || !near(b, s.target_width_in); }
 
   // ------------------------------------------------------------------ adding and changing
@@ -262,11 +266,14 @@ export class Batch {
         const work: Work | null = i.work && { id: `${source.id}.${String(i.work.id).split(".")[1]}r${i.work.n}`, settings: i.work.settings, edited: i.work.edited, an: await z.json(`work/${i.work.n}.json`), pack: await z.bytes(`work/${i.work.n}.bin`) };
         items.push({ ...i, id: newId(), source, work, old: !!work && b.app !== VERSION });
       }
-      this.clear(); this.looks = looks;
-      this.set({ items, common: { ...COMMON, ...b.common }, split: b.split ?? true, name: stem(f.name), at: f.at, changed: false, busy: null });
-      const open = items.filter((i) => i.state === "waiting" || i.state === "looking").length; if (open) this.set({ note: `${open} ${open === 1 ? "text is" : "texts are"} still waiting. Press “Process all” to go on.` });
-      this.stopping = true; this.pump();
+      this.load({ items, looks, common: b.common, split: b.split ?? true, name: stem(f.name), at: f.at, changed: false });
     } finally { this.set({ busy: null }); }
+  }
+  /** Takes the place of what was open, and waits to be told before it reads on. */
+  load({ looks, ...b }: { items: Item[]; looks: Map<string, Look>; common: Partial<Choice>; split: boolean; name: string; at?: number; changed: boolean }) {
+    this.clear(); this.looks = looks; this.set({ ...b, common: { ...COMMON, ...b.common }, busy: null });
+    const open = b.items.filter((i) => i.state === "waiting" || i.state === "looking").length; if (open) this.set({ note: `${open} ${open === 1 ? "text is" : "texts are"} still waiting. Press “Process all” to go on.` });
+    this.stopping = true; this.pump();
   }
 }
 export const batch = new Batch();

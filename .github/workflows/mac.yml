@@ -1,7 +1,8 @@
 name: Mac app
+# Builds the disk image on a Mac and tries the finished app. On main, a new version then goes under Releases, if all of it works.
 on:
   push:
-    branches: [main]
+    branches: [main, "release-*"]
     paths: [Kashida.html, "mac/**", .github/workflows/mac.yml]
   workflow_dispatch:
 permissions:
@@ -41,6 +42,7 @@ jobs:
           one out/batch "$RUNNER_TEMP/pages" mac/test-pages.pdf; ls -la out/batch; for z in out/batch/*.zip out/batch/*.kashida; do unzip -tq "$z"; done
           one out/again out/batch/*.kashida; ls -la out/again
           for f in out/again/*.svg; do cmp "$f" "out/batch/$(basename "$f")"; done; echo "the same files, byte for byte"
+          mkdir -p out/back; cp mac/test6.js out/back/test.js; one out/back
       - name: The Intel half, under Rosetta
         continue-on-error: true
         timeout-minutes: 6
@@ -107,4 +109,42 @@ jobs:
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A --sparse; git commit -qm "Mac build of ${GITHUB_SHA::7}"; git push -f origin mac-build
       - name: Every check passed
-        run: find . -name result.txt | sort | xargs grep -H . ; ! find . -name result.txt | xargs grep -l FAIL
+        run: |
+          find . -name result.txt | sort | xargs grep -H .
+          for m in test-macos-15 test-macos-26; do grep -q 'nothing to ask' $m/hands/result.txt; grep -q 'nothing left behind' $m/update/result.txt; done     # both went through to the end
+          ! find . -name result.txt | xargs grep -l FAIL
+
+  release:
+    needs: [build, elsewhere, hand-over]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: write }
+    outputs: { new: "${{ steps.put.outputs.new }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: all }
+      - id: put
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          set -euo pipefail
+          V="v$(python3 -c 'import json; print(json.load(open("all/dmg/update.json"))["version"])')"
+          # A version that is out stays as it is: those who have it would never hear of a change. Raise the version instead.
+          if gh release view "$V" >/dev/null 2>&1; then echo "::notice::$V is out already. Raise the version in mac/Info.plist to publish this."; exit 0; fi
+          mkdir out; cp "all/dmg/Kashida-$V.dmg" all/dmg/update.json Kashida.html out/
+          python3 -c 'import json,hashlib,sys; u=json.load(open("out/update.json")); d=open("out/"+u["file"],"rb").read(); sys.exit(hashlib.sha256(d).hexdigest() != u["sha256"] or len(d) != u["size"])'
+          cp all/test-macos-15/hands/3-clicked.png out/Kashida-on-a-Mac.png; cp all/test-macos-15/update/3-asks.png out/Update-question.png
+          { grep -v '^#' "mac/What is new.txt" | sed 's/^/- /'; echo; cat .github/release.md; } | sed "s/VERSION/$V/g" > notes.md
+          gh release create "$V" --target "$GITHUB_SHA" --title "Kashida $V" --notes-file notes.md out/*
+          echo "new=true" >> "$GITHUB_OUTPUT"
+
+  # The real thing: this version, numbered as if it were older, finds the release on GitHub and installs it.
+  from-github:
+    needs: release
+    if: needs.release.outputs.new == 'true'
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: TRYOUT=1.2.9 REAL=1 mac/build.sh "$RUNNER_TEMP/older"; mac/from-github.sh "$RUNNER_TEMP/older/Kashida.app"

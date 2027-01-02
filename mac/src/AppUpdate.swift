@@ -17,10 +17,10 @@ public struct AppVersion: Comparable, CustomStringConvertible, Sendable {
     public var description: String { parts.map(String.init).joined(separator: ".") }
 }
 
-/// The newest version on GitHub, as described by `update.json` there. `build.sh` writes that file next to the disk image.
+/// The newest version on GitHub, as described by `update.json` in the newest release. `build.sh` writes that file next to the disk image.
 public struct AppUpdate: Codable, Equatable, Sendable {
     public var version: String
-    /// Name of the disk image. It always comes from the same repository as this description.
+    /// Name of the disk image. It always comes from the release of that version.
     public var file: String
     public var size: Int
     public var sha256: String
@@ -31,9 +31,9 @@ public struct AppUpdate: Codable, Equatable, Sendable {
 #if TRYOUT
     public static let home = "http://127.0.0.1:8765/"                       // only in the copy that the tests build
 #else
-    public static let home = "https://raw.githubusercontent.com/Malikulashtar/kashida/main/"
+    public static let home = "https://github.com/Malikulashtar/kashida/releases/"
 #endif
-    public static let feed = URL(string: home + "update.json")!
+    public static let feed = URL(string: home + "latest/download/update.json")!
 
     public enum Problem: Error { case unreadable }
 
@@ -51,7 +51,7 @@ public struct AppUpdate: Codable, Equatable, Sendable {
         guard file.hasPrefix("Kashida"), file.hasSuffix(".dmg"), file.count < 80, !file.contains(".."),
               file.unicodeScalars.allSatisfy(plain.contains),
               let name = file.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) else { return nil }
-        return URL(string: AppUpdate.home + name)
+        return URL(string: AppUpdate.home + "download/v\(version)/" + name)
     }
 
     /// Whether to offer it to someone who has `installed` on a Mac with `system`.

@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
 const mac = /Mac|iPhone|iPad/.test(navigator.userAgent), C = mac ? "⌘" : "Ctrl ", S = mac ? "⇧" : "Shift ";
 const ALL: [string, [string, string][]][] = [
-  ["Everywhere", [[`${C}S`, "Save"], [`${S}${C}S`, "Save as"], [`${C}E`, "Export"], [`${S}${C}C`, "Copy the artwork"], [`${C}Z`, "Undo"], [`${S}${C}Z`, "Redo"], [`${S}${C}0`, "Home"], [`${S}${C}1`, "Single artwork"], [`${S}${C}2`, "Batch processing"]]],
-  ["On the artwork", [["← →", "Longer or shorter Kashida (Shift for larger steps)"], ["Delete", "Remove the Kashida"], ["Esc", "Let go of it"], ["+ −", "Zoom"], ["0", "Fit in the window"]]],
+  ["Everywhere", [[`${C}S`, "Save"], [`${S}${C}S`, "Save as"], [`${C}E`, "Export"], [`${S}${C}C`, "Copy the artwork"], [`${C}Z`, "Undo"], [`${S}${C}Z`, "Redo"], [`${S}${C}0`, "Start"], [`${S}${C}1`, "Single artwork"], [`${S}${C}2`, "The batch"]]],
+  ["On the artwork", [["1 2 3", "Conservative, Balanced, Extended"], ["← →", "Longer or shorter Kashida (Shift for larger steps)"], ["Delete", "Remove the Kashida"], ["Esc", "Let go of it"], ["+ −", "Zoom"], ["0", "Fit in the window"]]],
   ["In a batch", [["↑ ↓", "Move through the list"], ["Enter", "Open the text"], ["Space", "Choose it"], ["Delete", "Remove it from the batch"], ["Page Up, Page Down", "Previous or next text while one is open"], ["Esc", "Back to the batch"]]],
 ];
 export default function Keys({ open, onClose }: { open: boolean; onClose: () => void }) {

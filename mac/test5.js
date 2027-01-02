@@ -5,5 +5,6 @@ try {
   await until("the batch", () => $(".brow") && !window.kashida.batch.snap.busy); const s = window.kashida.batch.snap; T("batch opened again", s.items.length >= 4 && s.items.every((i) => i.state === "ready") && /Own Kashidas/.test($(".brow").innerText), `${s.items.length} texts`); T("nothing to save yet", !s.changed);
   window.kashida.run("export"); await until("dialog", () => $("dialog[open]")); const t = Date.now(); $$("button").find((b) => b.innerText.trim() === "Choose the folder").click(); await until("export", () => $("dialog[open] .note")); T("exported without reading the pages again", /^\d+ files are in/.test($("dialog[open] .note").innerText), `${Date.now() - t} ms ${$("dialog[open] .note").innerText}`); $$("button").find((b) => b.innerText.trim() === "Close").click();
   window.kashida.run("save"); await until("saved", () => /Batch saved/.test($(".toast")?.innerText ?? "") || $(".toast:not(.calm)")); T("saved in its own place", /Batch saved/.test($(".toast").innerText), $(".toast").innerText);
+  await wait(200); await window.kashida.flush();
 } catch (e) { T("run", false, String(e?.message ?? e)); }
 return out.join("\n");

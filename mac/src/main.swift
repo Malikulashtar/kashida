@@ -17,13 +17,12 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelega
         files.testFolder = testFolder
         c.setURLSchemeHandler(files, forURLScheme: "kashida")
         c.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "kashida")
-        c.websiteDataStore = .nonPersistent()
         web = WKWebView(frame: NSRect(x: 0, y: 0, width: 1440, height: 900), configuration: c)
         web.navigationDelegate = self; web.uiDelegate = self
-        web.underPageBackgroundColor = NSColor(red: 0.075, green: 0.078, blue: 0.09, alpha: 1)
+        web.underPageBackgroundColor = NSColor(red: 0.914, green: 0.933, blue: 0.925, alpha: 1)
         window = NSWindow(contentRect: web.frame, styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         window.title = "Kashida"; window.contentView = web; window.delegate = self
-        window.appearance = NSAppearance(named: .darkAqua); window.minSize = NSSize(width: 720, height: 560)
+        window.appearance = NSAppearance(named: .aqua); window.minSize = NSSize(width: 720, height: 560)
         window.center(); window.setFrameAutosaveName("Kashida"); window.isReleasedWhenClosed = false
         NSApp.mainMenu = menu()
         window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
@@ -142,9 +141,9 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelega
         add("Kashida", [item("About Kashida", #selector(NSApplication.orderFrontStandardAboutPanel(_:))), item("Check for Updates…", #selector(checkForUpdates(_:)), mine: true), item("Look for Updates Automatically", #selector(toggleUpdates(_:)), mine: true), .separator(),
             item("Hide Kashida", #selector(NSApplication.hide(_:)), "h"), item("Hide Others", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]), item("Show All", #selector(NSApplication.unhideAllApplications(_:))), .separator(), item("Quit Kashida", #selector(NSApplication.terminate(_:)), "q")])
         let again = item("Open Recent", nil); again.submenu = recent; recent.delegate = self
-        add("File", [item("Open…", #selector(openPanel(_:)), "o", mine: true), again, .separator(), page("Save", "save", "s"), page("Save As…", "saveas", "s", shift), page("Save This File on Its Own…", "saveone"), .separator(), page("Export…", "export", "e"), .separator(), item("Close", #selector(NSWindow.performClose(_:)), "w")])
+        add("File", [item("Open…", #selector(openPanel(_:)), "o", mine: true), again, .separator(), page("Save", "save", "s"), page("Save As…", "saveas", "s", shift), page("Save This Text on Its Own…", "saveone"), .separator(), page("Export…", "export", "e"), .separator(), item("Close", #selector(NSWindow.performClose(_:)), "w")])
         add("Edit", [page("Undo", "undo", "z"), page("Redo", "redo", "z", shift), .separator(), item("Cut", #selector(NSText.cut(_:)), "x"), item("Copy", #selector(NSText.copy(_:)), "c"), page("Copy Artwork", "copy", "c", shift), item("Paste", #selector(NSText.paste(_:)), "v"), item("Select All", #selector(NSText.selectAll(_:)), "a")])
-        add("Go", [page("Home", "home", "0", shift), page("Single Artwork", "single", "1", shift), page("Batch Processing", "batch", "2", shift), .separator(), page("Next File", "next", "\u{F703}"), page("Previous File", "prev", "\u{F702}")])
+        add("Go", [page("Start", "home", "0", shift), page("Single Artwork", "single", "1", shift), page("Batch", "batch", "2", shift), .separator(), page("Next Text", "next", "\u{F703}"), page("Previous Text", "prev", "\u{F702}")])
         add("View", [page("Zoom In", "in", "+"), page("Zoom Out", "out", "-"), page("Fit in Window", "fit", "0"), .separator(), item("Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control])])
         NSApp.windowsMenu = add("Window", [item("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"), item("Zoom", #selector(NSWindow.performZoom(_:)))])
         NSApp.helpMenu = add("Help", [page("Keyboard Shortcuts", "keys", "/")])
